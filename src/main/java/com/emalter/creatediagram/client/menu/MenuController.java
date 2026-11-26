@@ -151,4 +151,7 @@ public class MenuController {
     public void setDraggingItem(Item item) {
         if (item == null) model.setDraggingStack(null);
     }
+    public void onResize(int newHeight) {
+        model.setHeight(newHeight);
+    }
 }

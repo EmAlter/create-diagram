@@ -146,6 +146,7 @@ public class MenuView {
         int totalContentHeight = totalRows * iconSize;
         int maxScroll = Math.max(0, totalContentHeight - (model.getHeight() - listTop) + 20);
         model.setMaxScroll(maxScroll);
+        model.setScrollY(Math.min(model.getScrollY(), maxScroll));
 
         guiGraphics.disableScissor();
         renderScrollbar(guiGraphics, listTop);

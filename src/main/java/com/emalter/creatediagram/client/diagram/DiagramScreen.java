@@ -17,6 +17,7 @@ import net.minecraft.world.item.ItemStack;
 public class DiagramScreen extends Screen implements DiagramMediator {
     private final ItemStack blueprintStack;
     private final InteractionHand hand;
+    private boolean initialized = false;
 
     // UI components
     private CanvasController canvas;
@@ -33,25 +34,23 @@ public class DiagramScreen extends Screen implements DiagramMediator {
     protected void init() {
         super.init();
 
-        this.canvas = new CanvasController(this.font, this);
-        this.palette = new MenuController(this.height, this.font);
-        this.toolbar = new ToolbarController(this);
-        this.palette.init();
+        if (!initialized) {
+            initialized = true;
+            this.canvas = new CanvasController(this.font, this);
+            this.palette = new MenuController(this.height, this.font);
+            this.toolbar = new ToolbarController(this);
+            this.palette.init();
 
-        DiagramData data = blueprintStack.get(ModDataComponents.DIAGRAM_DATA);
-        if (data != null) {
-            if (data.nodes() != null && !data.nodes().isEmpty()) {
-                this.canvas.setNodes(data.nodes());
+            DiagramData data = blueprintStack.get(ModDataComponents.DIAGRAM_DATA);
+            if (data != null) {
+                if (data.nodes() != null && !data.nodes().isEmpty()) this.canvas.setNodes(data.nodes());
+                if (data.edges() != null && !data.edges().isEmpty()) this.canvas.setEdges(data.edges());
+                if (data.strokes() != null && !data.strokes().isEmpty()) this.canvas.setStrokes(data.strokes());
+                this.canvas.setOffset(data.offsetX(), data.offsetY());
+                this.canvas.setZoom(data.zoom());
             }
-            if (data.edges() != null && !data.edges().isEmpty()) {
-                this.canvas.setEdges(data.edges());
-            }
-            if (data.strokes() != null && !data.strokes().isEmpty()) {
-                this.canvas.setStrokes(data.strokes());
-            }
-
-            this.canvas.setOffset(data.offsetX(), data.offsetY());
-            this.canvas.setZoom(data.zoom());
+        } else {
+            this.palette.onResize(this.height);
         }
     }
 

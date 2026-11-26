@@ -16,7 +16,7 @@ import java.util.concurrent.CompletableFuture;
 
 public class MenuModel {
     private final int width = 180;
-    private final int height;
+    private int height;
     private final Font font;
 
     private int scrollY = 0;
@@ -157,6 +157,7 @@ public class MenuModel {
     public boolean isLoaded() { return isLoaded; }
     public int getWidth() { return width; }
     public int getHeight() { return height; }
+    public void setHeight(int height) { this.height = height; }
     public int getScrollY() { return scrollY; }
     public void setScrollY(int scrollY) { this.scrollY = scrollY; }
     public int getMaxScroll() { return maxScroll; }
