@@ -100,6 +100,9 @@ public class MenuView {
     private void renderCategoryBar(GuiGraphics guiGraphics, float currentX, int localMouseX, int mouseY) {
         guiGraphics.enableScissor((int) currentX, 20, (int) currentX + model.getWidth(), 45);
 
+        boolean inBar = localMouseX >= 0 && localMouseX < model.getWidth()
+                && mouseY >= 20 && mouseY < 45;
+
         int iconX = 10 - (int) model.getCategoryScrollOffset();
         for (String mod : model.getAvailableMods()) {
             if (mod.equals(model.getSelectedMod())) {
@@ -107,7 +110,7 @@ public class MenuView {
             }
             guiGraphics.renderItem(model.getModIcon(mod), iconX, 25);
 
-            if (localMouseX >= iconX && localMouseX < iconX + 16 && mouseY >= 25 && mouseY < 41) {
+            if (inBar && localMouseX >= iconX && localMouseX < iconX + 16 && mouseY >= 25 && mouseY < 41) {
                 model.setHoveredCategory(mod);
             }
             iconX += 24;
@@ -124,6 +127,9 @@ public class MenuView {
 
         guiGraphics.enableScissor((int)model.getCurrentX(), listTop, (int)(model.getCurrentX() + model.getWidth()), model.getHeight());
 
+        boolean inList = mouseX >= 0 && mouseX < model.getWidth()
+                && mouseY >= listTop && mouseY < model.getHeight();
+
         List<EmiStack> itemsToRender = model.getItemsToRender();
 
         for (int i = 0; i < itemsToRender.size(); i++) {
@@ -134,7 +140,7 @@ public class MenuView {
                 EmiStack stack = itemsToRender.get(i);
                 stack.render(guiGraphics, x + 4, y + 4, partialTick);
 
-                if (mouseX >= x && mouseX < x + 16 && mouseY >= y && mouseY < y + 16) {
+                if (inList && mouseX >= x && mouseX < x + 16 && mouseY >= y && mouseY < y + 16) {
                     model.setHoveredStack(stack);
                 }
             }

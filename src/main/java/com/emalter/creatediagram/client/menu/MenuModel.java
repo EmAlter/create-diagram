@@ -148,6 +148,8 @@ public class MenuModel {
     }
 
     public EmiStack checkHitboxes(int localX, int mouseY, int cols, int iconSize, int yOffset, int listTop) {
+        if (mouseY < listTop || mouseY >= height) return null;
+
         for (Hitbox box : activeHitboxes) {
             if (localX >= box.x && localX < box.x + 16 && mouseY >= box.y && mouseY < box.y + 16) return box.stack;
         }
