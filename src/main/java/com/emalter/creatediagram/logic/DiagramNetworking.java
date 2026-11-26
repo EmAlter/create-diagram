@@ -13,9 +13,11 @@ import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 import org.jetbrains.annotations.NotNull;
 
+// This class handles the networking logic for the CreateDiagram mod, specifically for saving diagram data from the client to the server.
+
 public class DiagramNetworking {
 
-    // 1. Define the packet payload record
+    // Define the packet payload record
     public record SaveDiagramPayload(DiagramData data) implements CustomPacketPayload {
         public static final Type<SaveDiagramPayload> ID = new Type<>(ResourceLocation.parse("creatediagram:save_diagram"));
         
@@ -30,7 +32,7 @@ public class DiagramNetworking {
         }
     }
 
-    // 2. Register the payload handlers during mod initialization.
+    // Register the payload handlers during mod initialization.
     // Ensure this method is called from your mod event bus during setup.
     public static void register(RegisterPayloadHandlersEvent event) {
         final PayloadRegistrar registrar = event.registrar("creatediagram");
@@ -54,7 +56,7 @@ public class DiagramNetworking {
         );
     }
 
-    // 3. Client helper to send diagram data to the server
+    // Client helper to send diagram data to the server
     public static void sendSavePacket(DiagramData data) {
         PacketDistributor.sendToServer(new SaveDiagramPayload(data));
     }

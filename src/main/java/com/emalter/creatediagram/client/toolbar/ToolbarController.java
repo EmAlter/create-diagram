@@ -15,15 +15,13 @@ public class ToolbarController {
         this.view = new ToolbarView();
         this.mediator = mediator;
     }
-
-    // Metodi di input — ricevono click grezzi, traducono in azioni model
+    
     public boolean mouseClicked(double mouseX, double mouseY, int screenWidth, int screenHeight, int paletteWidth) {
         Tool[] tools = Tool.values();
         int startX = view.getToolbarStartX(screenWidth, paletteWidth);
         int startY = view.getToolbarStartY(screenHeight);
         int toolbarW = view.getToolbarWidth();
-
-        // Click dentro la toolbar
+        
         if (mouseX >= startX && mouseX <= startX + toolbarW && mouseY >= startY && mouseY <= startY + 26) {
             int index = (int) ((mouseX - startX - 4) / 24);
             if (index >= 0 && index < tools.length) {
@@ -31,7 +29,6 @@ public class ToolbarController {
                 if (mediator != null) mediator.onToolChanged();
                 int anchorX = startX + 4 + (index * 24);
                 if (tools[index] == Tool.PEN || tools[index] == Tool.LINE) {
-                    // Open color menu and mark that we're awaiting a release selection
                     model.setColorMenuOpen(true);
                     model.setColorMenuAnchor(anchorX, startY);
                     model.setAwaitingColorSelection(true);
@@ -42,8 +39,7 @@ public class ToolbarController {
             }
             return true;
         }
-
-        // Click dentro il popup colori (se aperto)
+        
         if (model.isColorMenuOpen()) {
             String[] dyeIds = Color.getAllDyeIds();
             int[] dyeColors = Color.getAllHexValues();
@@ -92,8 +88,7 @@ public class ToolbarController {
         model.setAwaitingColorSelection(false);
         return true;
     }
-
-    // Wrapper per render (diagram la fa, controller la chiama)
+    
     public void render(GuiGraphics guiGraphics, int mouseX, int mouseY, int screenWidth, int screenHeight, int paletteWidth, Font font) {
         view.render(guiGraphics, mouseX, mouseY, screenWidth, screenHeight, paletteWidth, font,
                 model.getCurrentTool(), model.getCurrentColor(), model.isColorMenuOpen(),

@@ -6,10 +6,12 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.ItemStack;
 
 public class ClientBridge {
-    /**
+    /*
      * Client-only bridge utilities.
      * This class contains methods that must be executed on the client side only.
      */
+    
+    
     /**
      * Opens the diagram UI for the given item stack and hand.
      * This is executed on the client and sets the active screen to a new DiagramScreen.

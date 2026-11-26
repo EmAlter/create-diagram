@@ -110,12 +110,12 @@ public class MenuModel {
         this.selectedMod = modid;
         this.scrollY = 0;
         this.searchBoxValue = "";
-        this.updateCachedItems(); // Aggiorna la cache
+        this.updateCachedItems();
     }
 
     public void setSearchBoxValue(String value) {
         this.searchBoxValue = value;
-        this.updateCachedItems(); // Aggiorna la cache
+        this.updateCachedItems();
     }
 
     public ItemStack getModIcon(String modid) {

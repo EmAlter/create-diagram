@@ -34,7 +34,6 @@ public record DiagramData(
     ).apply(instance, CanvasModel.DiagramStroke::new));
 
     // Main codec used by the data component and the networking system
-    // offsetX/offsetY/zoom are optional (backwards compatible) with defaults 0.0,0.0,1.0f
     public static final Codec<DiagramData> CODEC = RecordCodecBuilder.create(instance -> instance.group(
             DiagramNode.CODEC.listOf().fieldOf("nodes").forGetter(DiagramData::nodes),
             DiagramEdge.CODEC.listOf().fieldOf("edges").forGetter(DiagramData::edges),

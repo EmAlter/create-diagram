@@ -21,13 +21,13 @@ public class TooltipManager {
         throw new UnsupportedOperationException("Utility class cannot be instantiated");
     }
 
-    // --- 1. TOOLTIP
+    // TOOLTIP
     public static List<Component> getBaseTooltip(EmiStack stack) {
         if (stack == null || stack.isEmpty()) return List.of(Component.literal("Unknown Item"));
         return new ArrayList<>(stack.getTooltipText());
     }
 
-    // --- 2. TOOLTIP OUTPUT
+    // TOOLTIP OUTPUT
     public static List<Component> getOutputTooltip(EmiStack stack, OutputPort out) {
         List<Component> tooltip = getBaseTooltip(stack);
 
@@ -54,7 +54,7 @@ public class TooltipManager {
         return tooltip;
     }
 
-    // --- 3. TOOLTIP CATEGORIES ---
+    // TOOLTIP CATEGORIES
     public static List<Component> getCategoryTooltip(String categoryName, String namespace) {
         List<Component> tooltip = new ArrayList<>();
         
@@ -67,7 +67,7 @@ public class TooltipManager {
         return tooltip;
     }
 
-    // --- UTILITY CHROMA ---
+    // UTILITY CHROMA
     public static MutableComponent getChromaText(String text) {
         long time = System.currentTimeMillis();
         MutableComponent chromaComp = Component.empty();
@@ -81,7 +81,7 @@ public class TooltipManager {
         return chromaComp;
     }
 
-    // --- UTILITY RENDERING ---
+    // UTILITY RENDERING
     public static void renderTooltip(GuiGraphics gui, Font font, List<Component> tooltip, int mouseX, int mouseY) {
         gui.pose().pushPose();
         gui.pose().translate(0, 0, ZLayers.TOOLTIP);

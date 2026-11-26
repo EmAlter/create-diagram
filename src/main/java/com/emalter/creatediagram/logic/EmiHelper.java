@@ -10,14 +10,13 @@ import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
 
 public class EmiHelper {
-    // 1. Thread-Safe Collections
+    // Thread-Safe Collections
     private static final Map<String, EmiStack> STACK_CACHE = new ConcurrentHashMap<>();
     private static final Set<String> VALID_MACHINES = Collections.synchronizedSet(new HashSet<>());
     private static final Set<String> VALID_INPUTS = Collections.synchronizedSet(new HashSet<>());
     private static final Set<String> HIDDEN_MENU_ITEMS = Set.of("create:basin");
     private static final Map<String, List<String>> catalystCache = new ConcurrentHashMap<>();
-
-    // Volatile assicura che il cambio di stato sia visibile istantaneamente a tutti i thread
+    
     private static volatile boolean isInitialized = false;
 
     public enum HeatLevel {
@@ -27,17 +26,16 @@ public class EmiHelper {
         }
     }
 
-    // 2. Metodo Synchronized per impedire esecuzioni simultanee
+    // Avoid multiple initializations and ensure thread safety
     public static synchronized void initCache() {
         if (isInitialized) return;
         if (EmiApi.getRecipeManager().getRecipes().isEmpty()) return;
-
-        // Estrazione base
+        
         for (EmiStack stack : EmiApi.getIndexStacks()) {
             STACK_CACHE.putIfAbsent(stack.getId().toString(), stack);
         }
 
-        // Estrazione macchinari
+        // Machines
         for (EmiRecipeCategory category : EmiApi.getRecipeManager().getCategories()) {
             for (EmiIngredient workstation : EmiApi.getRecipeManager().getWorkstations(category)) {
                 for (EmiStack stack : workstation.getEmiStacks()) {
@@ -50,7 +48,7 @@ public class EmiHelper {
             }
         }
 
-        // 3. FIX LIQUIDI: Itera sulle ricette per forzare il caching di fluidi e item nascosti
+        // Inputs and Outputs
         for (EmiRecipe recipe : EmiApi.getRecipeManager().getRecipes()) {
             for (EmiIngredient req : recipe.getInputs()) {
                 for (EmiStack stack : req.getEmiStacks()) {
@@ -118,7 +116,7 @@ public class EmiHelper {
     }
 
     public static List<EmiRecipe> getRecipesForMachine(String machineId) {
-        if (!isInitialized) initCache(); // Sicurezza extra
+        if (!isInitialized) initCache();
         Set<EmiRecipeCategory> categories = getEmiCategories(new LinkedHashSet<>(), machineId);
         List<EmiRecipe> recipes = new ArrayList<>();
         for (EmiRecipeCategory category : categories) {
