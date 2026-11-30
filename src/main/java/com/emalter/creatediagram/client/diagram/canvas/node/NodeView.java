@@ -176,7 +176,7 @@ public class NodeView {
                 if (amount > 1) {
                     String qtyStr = outStack.getItemStack().isEmpty() ? amount + "mB" : String.valueOf(amount);
                     guiGraphics.pose().pushPose();
-                    guiGraphics.pose().translate(10, 10, 1);
+                    guiGraphics.pose().translate(10, 10, ZLayers.NODE_OVERLAY);
                     guiGraphics.pose().scale(1.0f, 1.0f, 1.0f);
                     guiGraphics.drawString(font, qtyStr, 0, 0, 0xFFFFFFFF, true);
                     guiGraphics.pose().popPose();
