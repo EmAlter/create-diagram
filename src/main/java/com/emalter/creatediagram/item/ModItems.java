@@ -11,25 +11,16 @@ import net.neoforged.neoforge.registries.DeferredItem;
  * This class creates and registers item entries used by the mod.
  */
 public class ModItems {
-
-    /**
-     * Deferred register used to register items under the mod ID.
-     */
+    
     public static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(CreateDiagram.MODID);
 
-    /**
-     * Deferred item entry for the diagram item. The item instance is created by the BlueprintItem constructor.
-     */
-    public static final DeferredItem<Item> DIAGRAM = ITEMS.registerItem(
-            "diagram",
-            BlueprintItem::new,
-            new Item.Properties().stacksTo(1)
-    );
+    /** DIAGRAM ITEM */
+    public static final DeferredItem<Item> DIAGRAM = ITEMS.register("diagram",
+            () -> new Diagram(new Item.Properties().stacksTo(1), false));
 
-    /**
-     * Registers the deferred item registry on the provided event bus so entries are created at the correct time.
-     * @param eventBus Event bus used by the mod loading system
-     */
+    public static final DeferredItem<Item> WIRELESS_DIAGRAM = ITEMS.register("wireless_diagram",
+            () -> new Diagram(new Item.Properties().stacksTo(1), true));
+
     public static void register(IEventBus eventBus) {
         ITEMS.register(eventBus);
     }

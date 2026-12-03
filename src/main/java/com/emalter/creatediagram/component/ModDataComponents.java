@@ -18,8 +18,24 @@ public class ModDataComponents {
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<DiagramData>> DIAGRAM_DATA =
             DATA_COMPONENTS.register("diagram_data", () ->
                     DataComponentType.<DiagramData>builder()
-                            .persistent(DiagramData.CODEC)       // Use codec for disk persistence
-                            .networkSynchronized(DiagramData.STREAM_CODEC) // Use stream codec for network sync
+                            .persistent(DiagramData.CODEC)
+                            .networkSynchronized(DiagramData.STREAM_CODEC)
+                            .build()
+            );
+
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<DiagramBookData>> DIAGRAM_BOOK =
+            DATA_COMPONENTS.register("diagram_book", () ->
+                    DataComponentType.<DiagramBookData>builder()
+                            .persistent(DiagramBookData.CODEC)
+                            .networkSynchronized(DiagramBookData.STREAM_CODEC)
+                            .build()
+            );
+
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<DiagramOwner>> DIAGRAM_OWNER =
+            DATA_COMPONENTS.register("diagram_owner", () ->
+                    DataComponentType.<DiagramOwner>builder()
+                            .persistent(DiagramOwner.CODEC)
+                            .networkSynchronized(DiagramOwner.STREAM_CODEC)
                             .build()
             );
 
