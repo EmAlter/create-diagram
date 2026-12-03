@@ -1,6 +1,5 @@
 package com.emalter.creatediagram.client.toolbar;
 
-import com.emalter.creatediagram.logic.EmiHelper;
 import com.emalter.creatediagram.logic.integration.ModIntegration;
 import dev.emi.emi.api.stack.EmiStack;
 
@@ -11,14 +10,13 @@ public enum Tool {
 
     private final String toolTypeID;
     private final String shortLabel;
-    private final ModIntegration modIntegration = ModIntegration.get();;
+    private final ModIntegration modIntegration = ModIntegration.get();
 
     Tool(String toolType, String shortLabel) {
         this.toolTypeID = toolType;
         this.shortLabel = shortLabel;
     }
 
-    public String getToolTypeID() { return this.toolTypeID; }
     public String getShortLabel() { return this.shortLabel; }
 
     /*
@@ -30,17 +28,5 @@ public enum Tool {
         } catch (Exception e) {
             return null;
         }
-    }
-
-    /*
-    Returns an array of all the tool IDs
-     */
-    public static String[] getAllToolsIDs() {
-        Tool[] tools = Tool.values();
-        String[] types = new String[tools.length];
-        for (int i = 0; i < tools.length; i++) {
-            types[i] = tools[i].getToolTypeID();
-        }
-        return types;
     }
 }

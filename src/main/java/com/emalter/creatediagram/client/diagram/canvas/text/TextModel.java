@@ -10,8 +10,7 @@ public class TextModel {
 
     private UUID nodeWithOpenColorMenu = null;
     private int colorMenuX = 0, colorMenuY = 0;
-
-    // --- STATO AUTOCOMPLETAMENTO ---
+    
     private List<String> suggestions = new ArrayList<>();
     private int suggestionIndex = 0;
     private int activeWordStartIndex = -1;
@@ -20,8 +19,6 @@ public class TextModel {
     public void startEditing(UUID nodeId, String initialText) {
         this.editingNodeId = nodeId;
         this.currentText = initialText != null ? initialText : "";
-
-        // Rimuove a capo accidentali alla fine della stringa che spingono il cursore giù
         while (this.currentText.endsWith("\n")) {
             this.currentText = this.currentText.substring(0, this.currentText.length() - 1);
         }

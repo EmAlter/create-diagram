@@ -12,6 +12,7 @@ public class ZLayers {
     
     // Temporary offsets for dragging and popups
     public static final int DRAG_OFFSET = 250;
+    public static final int DRAWING_OVERLAY = 480;
 
     // Canvas popups (like color menu, suggestions, etc.)
     public static final int CANVAS_POPUP = 500;
@@ -23,4 +24,6 @@ public class ZLayers {
     // Above all for zoomed-in content
     public static final int ZOOM = 900;
     public static final int TOOLTIP = 1000;
+    public static final int PAGES_MENU = 900;
+    public static final int READ_ONLY = 900;
 }

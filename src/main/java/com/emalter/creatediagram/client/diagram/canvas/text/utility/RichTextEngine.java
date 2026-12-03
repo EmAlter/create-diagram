@@ -38,7 +38,7 @@ public class RichTextEngine {
             }
             
             if (match.startsWith("@")) {
-                drawPlayerHead(guiGraphics, match.substring(1), currentX, currentY, iconSize);
+                drawPlayerHead(guiGraphics, match.substring(1), currentX, currentY);
                 currentX += iconSize + 1;
             }
             
@@ -73,7 +73,7 @@ public class RichTextEngine {
     }
 
     
-    private static void drawPlayerHead(GuiGraphics guiGraphics, String playerName, int x, int y, int size) { 
+    private static void drawPlayerHead(GuiGraphics guiGraphics, String playerName, int x, int y) {
         
         ResourceLocation skinTexture = PlayerSkinCache.getSkinTexture(playerName);
         if (skinTexture == null) return;

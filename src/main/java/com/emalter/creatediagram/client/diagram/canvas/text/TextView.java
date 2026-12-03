@@ -42,7 +42,7 @@ public class TextView {
             if (node != null) {
                 guiGraphics.pose().pushPose();
                 guiGraphics.pose().translate(0, 0, ZLayers.CANVAS_POPUP);
-                renderColorMenu(guiGraphics, node, model);
+                renderColorMenu(guiGraphics, model);
                 guiGraphics.pose().popPose();
             }
         }
@@ -105,7 +105,7 @@ public class TextView {
         guiGraphics.pose().popPose();
     }
 
-    private void renderColorMenu(GuiGraphics guiGraphics, DiagramNode node, TextModel model) {
+    private void renderColorMenu(GuiGraphics guiGraphics, TextModel model) {
         Color[] colors = Color.values();
         int menuX = model.getColorMenuX();
         int menuY = model.getColorMenuY();
