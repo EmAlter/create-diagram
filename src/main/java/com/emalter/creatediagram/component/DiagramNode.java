@@ -43,8 +43,8 @@ public record DiagramNode(UUID id, String itemType, int x, int y, String propert
     }
 
     private static int getDefaultHeight(String type) {
-        if (type.equals("creatediagram:text_comment")) return 20;;
-        return type.contains("mechanical_mixer") ? 60 : 40;
+        if (type.equals("creatediagram:text_comment")) return 20;
+        return type.contains("mechanical_mixer") || type.contains("mechanical_press") ? 60 : 40;
     }
 
 
@@ -77,8 +77,8 @@ public record DiagramNode(UUID id, String itemType, int x, int y, String propert
                 buf.writeUtf(node.property());
                 buf.writeInt(node.amount());
                 buf.writeInt(node.color());
-                        buf.writeInt(node.width());
-                        buf.writeInt(node.height());
+                buf.writeInt(node.width());
+                buf.writeInt(node.height());
             },
             buf -> {
                 return new DiagramNode(

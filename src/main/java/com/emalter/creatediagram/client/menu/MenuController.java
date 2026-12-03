@@ -26,8 +26,7 @@ public class MenuController {
 
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
         int localX = (int) (mouseX - model.getCurrentX());
-
-        // Pulsante toggle laterale (sempre cliccabile)
+        
         if (localX >= model.getWidth() && localX <= model.getWidth() + 12 &&
                 mouseY >= model.getHeight() / 2f - 20 && mouseY <= model.getHeight() / 2f + 20) {
             model.setIsOpen(!model.getIsOpen());
@@ -121,8 +120,9 @@ public class MenuController {
         return model.isLoaded() && view.charTypedSearch(codePoint, modifiers);
     }
 
+    public void setInitialState(boolean isOpen) {model.setInitialState(isOpen);}
     public boolean getIsOpen() { return model.getIsOpen(); }
-    public void setIsOpen(boolean isOpen) { model.setIsOpen(isOpen); }
+    public void setIsOpen(boolean isOpen) {model.setIsOpen(isOpen);}
     public int getWidth() { return model.getWidth(); }
     public boolean isScrolling() { return model.isScrolling(); }
     public void setScrolling(boolean scrolling) { model.setScrolling(scrolling); }

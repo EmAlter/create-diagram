@@ -11,10 +11,8 @@ public class DiagramNodeFactory {
 
     public static DiagramNode createNode(NodeCategory category, String itemType, int x, int y, int width, int height) {
         return switch (category) {
-            case TEXT -> new DiagramNode(UUID.randomUUID(), itemType, x, y, "", 0, 0xFFFFFF, width, height);
-            case MACHINE -> new DiagramNode(UUID.randomUUID(), itemType, x, y, "", 0, 0xFFFFFF, width, height);
+            case TEXT, MACHINE -> new DiagramNode(UUID.randomUUID(), itemType, x, y, "", 0, 0xFFFFFF, width, height);
             case INPUT -> new DiagramNode(UUID.randomUUID(), itemType, x, y, "", 1, 0xFFFFFF, width, height);
         };
     }
 }
-

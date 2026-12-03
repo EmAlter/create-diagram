@@ -11,36 +11,15 @@ import java.lang.reflect.InvocationTargetException;
 import java.util.*;
 
 public class RecipeEngine {
+    private static final String MECHANICAL_SAW_ID = "create:mechanical_saw";
 
     public List<OutputPort> getOutputs(String machineId, String property, Map<String, Integer> inputs) {
         if (inputs.isEmpty()) return List.of();
 
-        List<EmiRecipeCategory> validCategories = EmiHelper.getEmiCategories(new ArrayList<>(), machineId);
-        List<EmiRecipe> validRecipes = new ArrayList<>();
-
-        for (EmiRecipeCategory category : validCategories) {
-            for (EmiRecipe recipe : EmiApi.getRecipeManager().getRecipes(category)) {
-                if (calculateBatches(recipe, inputs).batches() > 0 && matchesHeat(recipe, property)) {
-                    validRecipes.add(recipe);
-                }
-            }
-        }
-
+        List<EmiRecipe> validRecipes = getValidRecipes(machineId, property, inputs);
         if (validRecipes.isEmpty()) return List.of();
 
-        validRecipes.sort((r1, r2) -> Integer.compare(calculateRecipeScore(r2.getInputs()), calculateRecipeScore(r1.getInputs())));
-
-        EmiRecipe selectedRecipe = validRecipes.getFirst();
-        String targetId = getTargetFromProperty(property);
-
-        if (targetId != null) {
-            for (EmiRecipe r : validRecipes) {
-                if (hasOutput(r, targetId)) {
-                    selectedRecipe = r;
-                    break;
-                }
-            }
-        }
+        EmiRecipe selectedRecipe = findRecipeForTarget(validRecipes, getTargetFromProperty(property));
 
         // CORRETTO: Estraiamo sia batch che type in un'unica chiamata passando 'selectedRecipe'
         BatchResult result = calculateBatches(selectedRecipe, inputs);
@@ -49,8 +28,19 @@ public class RecipeEngine {
 
         List<OutputPort> results = new ArrayList<>();
         List<EmiStack> emiOutputs = selectedRecipe.getOutputs();
+        int selectedOutputIndex = -1;
+        if (isMechanicalSaw(machineId) && !emiOutputs.isEmpty()) {
+            String targetId = getTargetFromProperty(property);
+            for (int i = 0; i < emiOutputs.size(); i++) {
+                if (targetId != null && emiOutputs.get(i).getId().toString().equals(targetId)) {
+                    selectedOutputIndex = i;
+                    break;
+                }
+            }
+            if (selectedOutputIndex < 0) selectedOutputIndex = 0;
+        }
 
-        String processName = "Unknown Process";
+        String processName;
         try {
             processName = selectedRecipe.getCategory().getName().getString();
         } catch (Exception e) {
@@ -58,6 +48,7 @@ public class RecipeEngine {
         }
 
         for (int i = 0; i < emiOutputs.size(); i++) {
+            if (isMechanicalSaw(machineId) && i != selectedOutputIndex) continue;
             EmiStack output = emiOutputs.get(i);
             int finalAmount = (int) (output.getAmount() * batches);
             float rawChance = output.getChance();
@@ -123,43 +114,109 @@ public class RecipeEngine {
     }
 
     public String getNextAlternativeTarget(String machineId, String property, Map<String, Integer> inputs) {
-        List<EmiRecipeCategory> validCategories = EmiHelper.getEmiCategories(new ArrayList<>(), machineId);
-        List<EmiRecipe> validRecipes = new ArrayList<>();
+        List<EmiRecipe> validRecipes = getValidRecipes(machineId, property, inputs);
+        if (validRecipes.isEmpty()) return null;
 
-        for (EmiRecipeCategory category : validCategories) {
-            for (EmiRecipe recipe : EmiApi.getRecipeManager().getRecipes(category)) {
-                if (calculateBatches(recipe, inputs).batches() > 0 && matchesHeat(recipe, property)) {
-                    validRecipes.add(recipe);
-                }
-            }
-        }
-
-        if (validRecipes.size() <= 1) return null;
-        validRecipes.sort((r1, r2) -> Integer.compare(calculateRecipeScore(r2.getInputs()), calculateRecipeScore(r1.getInputs())));
-
-        int currentIndex = 0;
         String currentTarget = getTargetFromProperty(property);
+        EmiRecipe currentRecipe = findRecipeForTarget(validRecipes, currentTarget);
+        List<EmiRecipe> alternatives = validRecipes.stream()
+                .filter(recipe -> haveSameInputs(currentRecipe, recipe))
+                .toList();
 
-        if (currentTarget != null) {
-            for (int i = 0; i < validRecipes.size(); i++) {
-                if (hasOutput(validRecipes.get(i), currentTarget)) {
-                    currentIndex = i;
-                    break;
+        if (isMechanicalSaw(machineId)) {
+            LinkedHashSet<String> targets = new LinkedHashSet<>();
+            for (EmiRecipe recipe : alternatives) {
+                for (EmiStack output : recipe.getOutputs()) {
+                    targets.add(output.getId().toString());
                 }
             }
+            if (targets.size() <= 1) return null;
+
+            List<String> targetList = new ArrayList<>(targets);
+            int currentIndex = targetList.indexOf(currentTarget);
+            if (currentIndex < 0) currentIndex = 0;
+            String nextTargetId = targetList.get((currentIndex + 1) % targetList.size());
+            return withTarget(property, nextTargetId);
         }
 
-        int nextIndex = (currentIndex + 1) % validRecipes.size();
-        EmiRecipe nextRecipe = validRecipes.get(nextIndex);
-        String nextTargetId = nextRecipe.getOutputs().isEmpty() ? "" : nextRecipe.getOutputs().getFirst().getId().toString();
+        if (alternatives.size() <= 1) return null;
 
+        int currentIndex = alternatives.indexOf(currentRecipe);
+        if (currentIndex < 0) currentIndex = 0;
+        String nextTargetId = null;
+        for (int step = 1; step < alternatives.size(); step++) {
+            EmiRecipe candidate = alternatives.get((currentIndex + step) % alternatives.size());
+            nextTargetId = getDistinguishingOutput(candidate, alternatives);
+            if (nextTargetId != null) break;
+        }
+        if (nextTargetId == null) return null;
+
+        return withTarget(property, nextTargetId);
+    }
+
+    private String withTarget(String property, String targetId) {
         StringBuilder baseProperty = new StringBuilder();
         if (property != null) {
             for (String part : property.split(";")) {
                 if (!part.startsWith("target:") && !part.isEmpty()) baseProperty.append(part).append(";");
             }
         }
-        return baseProperty.append("target:").append(nextTargetId).toString();
+        return baseProperty.append("target:").append(targetId).toString();
+    }
+
+    private boolean isMechanicalSaw(String machineId) {
+        return MECHANICAL_SAW_ID.equals(machineId);
+    }
+
+    private List<EmiRecipe> getValidRecipes(String machineId, String property, Map<String, Integer> inputs) {
+        List<EmiRecipe> validRecipes = new ArrayList<>();
+        for (EmiRecipeCategory category : EmiHelper.getEmiCategories(new ArrayList<>(), machineId)) {
+            for (EmiRecipe recipe : EmiApi.getRecipeManager().getRecipes(category)) {
+                if (calculateBatches(recipe, inputs).batches() > 0 && matchesHeat(recipe, property)) {
+                    validRecipes.add(recipe);
+                }
+            }
+        }
+        validRecipes.sort((r1, r2) -> Integer.compare(calculateRecipeScore(r2.getInputs()), calculateRecipeScore(r1.getInputs())));
+        return validRecipes;
+    }
+
+    private EmiRecipe findRecipeForTarget(List<EmiRecipe> recipes, String targetId) {
+        if (targetId != null) {
+            for (EmiRecipe recipe : recipes) {
+                if (hasOutput(recipe, targetId)) return recipe;
+            }
+        }
+        return recipes.getFirst();
+    }
+
+    private boolean haveSameInputs(EmiRecipe first, EmiRecipe second) {
+        return inputSignature(first).equals(inputSignature(second));
+    }
+
+    private List<String> inputSignature(EmiRecipe recipe) {
+        Set<String> requirements = new TreeSet<>();
+        for (EmiIngredient ingredient : recipe.getInputs()) {
+            if (ingredient.isEmpty()) continue;
+            List<String> alternatives = ingredient.getEmiStacks().stream()
+                    .map(stack -> stack.getId().toString())
+                    .distinct()
+                    .sorted()
+                    .toList();
+            requirements.add(String.join(",", alternatives));
+        }
+        return List.copyOf(requirements);
+    }
+
+    private String getDistinguishingOutput(EmiRecipe recipe, List<EmiRecipe> alternatives) {
+        for (EmiStack output : recipe.getOutputs()) {
+            String outputId = output.getId().toString();
+            boolean shared = alternatives.stream()
+                    .filter(other -> other != recipe)
+                    .anyMatch(other -> hasOutput(other, outputId));
+            if (!shared) return outputId;
+        }
+        return null;
     }
 
     private boolean hasOutput(EmiRecipe recipe, String itemId) {

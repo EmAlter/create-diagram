@@ -58,7 +58,6 @@ public class EdgeModel {
     public int getSliderWidth() { return sliderWidth; }
     public void setSliderWidth(int width) { this.sliderWidth = width; }
     public int getSliderHeight() { return sliderHeight; }
-    public void setSliderHeight(int height) { this.sliderHeight = height; }
     public int getSliderMin() { return sliderMin; }
     public void setSliderMin(int min) { this.sliderMin = min; }
     public int getSliderMax() { return sliderMax; }

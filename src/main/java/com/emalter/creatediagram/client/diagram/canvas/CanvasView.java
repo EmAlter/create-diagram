@@ -1,6 +1,7 @@
 package com.emalter.creatediagram.client.diagram.canvas;
 
 import com.emalter.creatediagram.client.diagram.ZLayers;
+import com.emalter.creatediagram.client.diagram.canvas.node.OutputPortLayout;
 import com.emalter.creatediagram.component.DiagramNode;
 import com.emalter.creatediagram.component.OutputPort;
 import com.emalter.creatediagram.client.tooltip.TooltipManager;
@@ -28,7 +29,7 @@ public class CanvasView {
         this.font = font;
     }
 
-    public void render(GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTick, int screenWidth, int screenHeight, int paletteWidth, CanvasController controller) {
+    public void render(GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTick, int screenWidth, int screenHeight, CanvasController controller) {
         guiGraphics.fill(0, 0, screenWidth, screenHeight, 0xFF111111);
         drawGrid(guiGraphics, screenWidth, screenHeight, controller);
 
@@ -39,6 +40,24 @@ public class CanvasView {
         double worldX = controller.getWorldX(mouseX);
         double worldY = controller.getWorldY(mouseY);
 
+        if (controller.getEdgeController() != null) controller.getEdgeController().render(guiGraphics, controller, worldX, worldY);
+
+        for (DiagramNode node : controller.getNodes()) {
+            boolean isDragged = (node == controller.getDraggedNode());
+            boolean isInvalid = isDragged && !controller.isPositionValid(node.x(), node.y(), node.width(), node.height(), node.id());
+
+            if (isDragged) {
+                guiGraphics.pose().pushPose();
+                guiGraphics.pose().translate(0, 0, ZLayers.DRAG_OFFSET);
+                controller.getNodeController().renderNodeAndPorts(guiGraphics, node, isInvalid, controller.getNodes(), controller.getEdges());
+                guiGraphics.pose().popPose();
+            } else {
+                controller.getNodeController().renderNodeAndPorts(guiGraphics, node, isInvalid, controller.getNodes(), controller.getEdges());
+            }
+        }
+
+        guiGraphics.pose().pushPose();
+        guiGraphics.pose().translate(0, 0, ZLayers.DRAWING_OVERLAY);
         for (CanvasModel.DiagramStroke stroke : controller.getStrokes()) {
             drawStroke(guiGraphics, stroke);
         }
@@ -49,23 +68,7 @@ public class CanvasView {
         if (controller.getCurrentTool() == Tool.LINE && controller.isDrawingLine()) {
             drawFastLine(guiGraphics, controller.getLineStartX(), controller.getLineStartY(), controller.getLineCurrentX(), controller.getLineCurrentY(), controller.getCurrentColor());
         }
-
-        if (controller.getEdgeController() != null) controller.getEdgeController().render(guiGraphics, controller, worldX, worldY);
-
-        for (DiagramNode node : controller.getNodes()) {
-            boolean isDragged = (node == controller.getDraggedNode());
-            boolean isInvalid = isDragged && !controller.isPositionValid(node.x(), node.y(), node.width(), node.height(), node.id());
-
-            if (isDragged) {
-                // Solleva l'intero nodo (sfondo, item, testi) sopra tutti gli altri nodi
-                guiGraphics.pose().pushPose();
-                guiGraphics.pose().translate(0, 0, ZLayers.DRAG_OFFSET);
-                controller.getNodeController().renderNodeAndPorts(guiGraphics, node, isInvalid, controller.getNodes(), controller.getEdges());
-                guiGraphics.pose().popPose();
-            } else {
-                controller.getNodeController().renderNodeAndPorts(guiGraphics, node, isInvalid, controller.getNodes(), controller.getEdges());
-            }
-        }
+        guiGraphics.pose().popPose();
 
         if (controller.getNodeWithOpenMenu() != null) {
             DiagramNode menuNode = controller.findNode(controller.getNodeWithOpenMenu());
@@ -91,7 +94,7 @@ public class CanvasView {
         guiGraphics.pose().popPose();
 
         boolean tooltipDrawn = false;
-        if (controller.getNodeWithOpenMenu() == null && controller.getActiveAmountField() == null && (controller.getTextModel() == null || !controller.getTextModel().isEditing())) {
+        if (controller.getNodeWithOpenMenu() == null && controller.getActiveAmountField() == null && (controller.getTextModel() == null || !controller.getTextModel().isEditing() && !controller.isMouseOverPageNav(mouseX, mouseY))) {
             for (DiagramNode node : controller.getNodes()) {
                 if (node.itemType().equals("creatediagram:text_comment")) continue;
                 
@@ -104,13 +107,11 @@ public class CanvasView {
 
                 if (isMachine) {
                     List<OutputPort> ports = controller.getDynamicOutputs(node);
-                    int outX = node.x() + node.width() + 2;
-                    int totalOutHeight = ports.size() * 18;
-                    int startOutY = node.y() + (node.height() - totalOutHeight) / 2;
-
                     for (int i = 0; i < ports.size(); i++) {
-                        int outY = startOutY + (i * 18);
-                        if (worldX >= outX && worldX <= outX + 16 && worldY >= outY && worldY <= outY + 16) {
+                        int outX = OutputPortLayout.x(node);
+                        int outY = OutputPortLayout.y(node, i, ports.size());
+                        if (worldX >= outX && worldX < outX + OutputPortLayout.SIZE
+                                && worldY >= outY && worldY < outY + OutputPortLayout.SIZE) {
                             OutputPort port = ports.get(i);
                             EmiStack portStack = controller.getStack(port.itemId());
                             List<Component> tooltip = TooltipManager.getOutputTooltip(portStack, port);

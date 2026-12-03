@@ -1,3 +1,22 @@
 {
-  "item.creatediagram.diagram": "Diagram"
+  "item.creatediagram.diagram": "Diagram",
+  "item.creatediagram.wireless_diagram": "Wireless Diagram",
+  "itemGroup.creatediagram.create_diagram": "Create: Diagram",
+  "tooltip.creatediagram.diagram.unclaimed": "Unclaimed",
+  "tooltip.creatediagram.diagram.owner": "Owner: %s",
+  "tooltip.creatediagram.diagram.pages": "Pages: %s",
+  "tooltip.creatediagram.diagram.wireless.details": "Wirelessly share diagram pages with other players.",
+  "gui.creatediagram.read_only": "Read-only",
+  "gui.creatediagram.owner": "%s",
+  "gui.creatediagram.wifi.loading": "Searching...",
+  "gui.creatediagram.wifi.empty": "No players with Wi-Fi diagrams online",
+  "gui.creatediagram.updated_by": "Updated by %s",
+  "message.creatediagram.target_offline": "Player is no longer online",
+  "message.creatediagram.target_no_wifi": "Player has no Wi-Fi diagram",
+  "message.creatediagram.target_full": "%s's diagram is full (max %s pages)",
+  "message.creatediagram.page_sent": "Page sent to %s",
+  "message.creatediagram.page_received": "Diagram page received from %s",
+  "advancement.creatediagram.wireless_diagram.title": "Connected Engineering",
+  "advancement.creatediagram.wireless_diagram.description": "Upgrade a Diagram with a Transmitter to share pages wirelessly"
+  
 }

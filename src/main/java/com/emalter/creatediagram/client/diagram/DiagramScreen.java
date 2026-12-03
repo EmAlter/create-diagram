@@ -1,33 +1,43 @@
 package com.emalter.creatediagram.client.diagram;
 
-import com.emalter.creatediagram.component.DiagramData;
-import com.emalter.creatediagram.client.diagram.canvas.node.DiagramNodeFactory;
-import com.emalter.creatediagram.component.ModDataComponents;
-import com.emalter.creatediagram.logic.DiagramNetworking;
 import com.emalter.creatediagram.client.diagram.canvas.CanvasController;
+import com.emalter.creatediagram.client.diagram.canvas.node.DiagramNodeFactory;
 import com.emalter.creatediagram.client.diagram.canvas.save.CanvasSaveFactory;
 import com.emalter.creatediagram.client.menu.MenuController;
+import com.emalter.creatediagram.client.pages.PageNavController;
 import com.emalter.creatediagram.client.toolbar.ToolbarController;
+import com.emalter.creatediagram.component.DiagramBookData;
+import com.emalter.creatediagram.component.DiagramData;
+import com.emalter.creatediagram.component.DiagramOwner;
+import com.emalter.creatediagram.component.ModDataComponents;
+import com.emalter.creatediagram.item.Diagram;
+import com.emalter.creatediagram.logic.DiagramNetworking;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.ItemStack;
 
+import java.util.List;
+import java.util.Optional;
+
 public class DiagramScreen extends Screen implements DiagramMediator {
-    private final ItemStack blueprintStack;
+    private ItemStack blueprintStack;
     private final InteractionHand hand;
+    private final boolean readOnly;
     private boolean initialized = false;
 
     // UI components
     private CanvasController canvas;
     private MenuController palette;
     private ToolbarController toolbar;
+    private PageNavController pageNav;
 
-    public DiagramScreen(ItemStack stack, InteractionHand hand) {
+    public DiagramScreen(ItemStack stack, InteractionHand hand, boolean readOnly) {
         super(Component.literal("Create Diagram Editor"));
         this.blueprintStack = stack;
         this.hand = hand;
+        this.readOnly = readOnly;
     }
 
     @Override
@@ -36,19 +46,21 @@ public class DiagramScreen extends Screen implements DiagramMediator {
 
         if (!initialized) {
             initialized = true;
-            this.canvas = new CanvasController(this.font, this);
+            this.canvas = new CanvasController(this.font, this, this.readOnly);
             this.palette = new MenuController(this.height, this.font);
             this.toolbar = new ToolbarController(this);
+            this.pageNav = new PageNavController(this);
             this.palette.init();
 
-            DiagramData data = blueprintStack.get(ModDataComponents.DIAGRAM_DATA);
-            if (data != null) {
-                if (data.nodes() != null && !data.nodes().isEmpty()) this.canvas.setNodes(data.nodes());
-                if (data.edges() != null && !data.edges().isEmpty()) this.canvas.setEdges(data.edges());
-                if (data.strokes() != null && !data.strokes().isEmpty()) this.canvas.setStrokes(data.strokes());
-                this.canvas.setOffset(data.offsetX(), data.offsetY());
-                this.canvas.setZoom(data.zoom());
+            DiagramBookData bookData = blueprintStack.get(ModDataComponents.DIAGRAM_BOOK.get());
+            if (bookData == null) {
+                DiagramData legacy = blueprintStack.get(ModDataComponents.DIAGRAM_DATA.get());
+                bookData = (legacy != null) ? new DiagramBookData(List.of(legacy), 0) : DiagramBookData.singleEmpty();
             }
+
+            this.palette.setInitialState(bookData.menuOpen());
+            this.pageNav.loadBook(bookData, Diagram.hasWifi(this.blueprintStack));
+            this.canvas.loadPage(this.pageNav.getCurrentPageData());
         } else {
             this.palette.onResize(this.height);
         }
@@ -61,17 +73,93 @@ public class DiagramScreen extends Screen implements DiagramMediator {
     public void render(GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTick) {
         this.canvas.render(guiGraphics, mouseX, mouseY, partialTick, this.width, this.height);
 
+        guiGraphics.pose().pushPose();
+        guiGraphics.pose().translate(0, 0, ZLayers.PAGES_MENU);
+        this.pageNav.render(guiGraphics, this.font, this.width, mouseX, mouseY);
+        guiGraphics.pose().popPose();
+
+        DiagramData activePageData = this.pageNav.getCurrentPageData();
+        Optional<String> updatedBy = activePageData != null ? activePageData.updatedBy() : Optional.empty();
+
+        if (this.readOnly || updatedBy.isPresent()) {
+            guiGraphics.pose().pushPose();
+            guiGraphics.pose().translate(0, 0, ZLayers.READ_ONLY);
+
+            int currentY = 10;
+            int lineStep = this.font.lineHeight + 2;
+
+            if (this.readOnly) {
+                Component readOnlyText = Component.translatable("gui.creatediagram.read_only");
+                int textWidth = this.font.width(readOnlyText);
+                guiGraphics.drawString(
+                        this.font,
+                        readOnlyText,
+                        this.width - textWidth - 10,
+                        currentY,
+                        0xFFAAAAAA,
+                        true
+                );
+                currentY += lineStep;
+
+                DiagramOwner owner = this.blueprintStack.get(ModDataComponents.DIAGRAM_OWNER.get());
+                if (owner != null) {
+                    Component ownerText = Component.translatable("gui.creatediagram.owner", owner.name());
+                    int ownerWidth = this.font.width(ownerText);
+                    guiGraphics.drawString(
+                            this.font,
+                            ownerText,
+                            this.width - ownerWidth - 10,
+                            currentY,
+                            0xFF55FF55,
+                            true
+                    );
+                    currentY += lineStep;
+                }
+            }
+
+            if (updatedBy.isPresent()) {
+                Component updatedText = Component.translatable("gui.creatediagram.updated_by", updatedBy.get());
+                int updatedWidth = this.font.width(updatedText);
+                guiGraphics.drawString(
+                        this.font,
+                        updatedText,
+                        this.width - updatedWidth - 10,
+                        currentY,
+                        0xFF77BBFF,
+                        true
+                );
+            }
+
+            guiGraphics.pose().popPose();
+            if (this.readOnly) {
+                return;
+            }
+        }
+
         int currentPaletteWidth = this.palette.getIsOpen() ? 150 : 0;
+        guiGraphics.pose().pushPose();
+        guiGraphics.pose().translate(0, 0, ZLayers.ZOOM);
         this.toolbar.render(guiGraphics, mouseX, mouseY, this.width, this.height, currentPaletteWidth, this.font);
+        guiGraphics.pose().popPose();
 
         guiGraphics.pose().pushPose();
-        guiGraphics.pose().translate(0, 0, ZLayers.SIDE_MENU);       
+        guiGraphics.pose().translate(0, 0, ZLayers.SIDE_MENU);
         this.palette.render(guiGraphics, mouseX, mouseY, partialTick);
         guiGraphics.pose().popPose();
     }
 
     @Override
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
+        if (this.pageNav.mouseClicked(mouseX, mouseY, button)) {
+            return true;
+        }
+
+        if (this.readOnly) {
+            boolean handled = this.canvas.mouseClicked(mouseX, mouseY, button);
+            if (handled) this.setDragging(true);
+            return handled;
+        }
+
         double commentMouseX = mouseX;
         if (button == 1 && hasShiftDown() && this.palette.getIsOpen() && mouseX <= this.palette.getWidth() + 15) {
             commentMouseX = this.palette.getWidth() + 20;
@@ -99,7 +187,7 @@ public class DiagramScreen extends Screen implements DiagramMediator {
 
     @Override
     public boolean mouseDragged(double mouseX, double mouseY, int button, double dragX, double dragY) {
-        if (this.palette.isScrolling()) {
+        if (!this.readOnly && this.palette.isScrolling()) {
             this.palette.mouseDragged(mouseX, mouseY, button, dragX, dragY);
             return true;
         }
@@ -108,6 +196,11 @@ public class DiagramScreen extends Screen implements DiagramMediator {
 
     @Override
     public boolean mouseReleased(double mouseX, double mouseY, int button) {
+        if (this.readOnly) {
+            this.canvas.mouseReleased(mouseX, mouseY, button);
+            return super.mouseReleased(mouseX, mouseY, button);
+        }
+
         this.palette.setScrolling(false);
 
         if (this.toolbar.mouseReleased(mouseX, mouseY, this.width, this.height, this.palette.getIsOpen() ? 150 : 0)) {
@@ -119,8 +212,8 @@ public class DiagramScreen extends Screen implements DiagramMediator {
                 double worldX = canvas.getWorldX(mouseX) - 20;
                 double worldY = canvas.getWorldY(mouseY) - 20;
 
-                int snappedX = Math.round((float)worldX / 20.0f) * 20;
-                int snappedY = Math.round((float)worldY / 20.0f) * 20;
+                int snappedX = Math.round((float) worldX / 20.0f) * 20;
+                int snappedY = Math.round((float) worldY / 20.0f) * 20;
 
                 String itemId = this.palette.getDraggingItemId();
                 int targetW = canvas.getNodeWidth(itemId);
@@ -153,7 +246,7 @@ public class DiagramScreen extends Screen implements DiagramMediator {
 
     @Override
     public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
-        if (palette.getIsOpen() && mouseX < palette.getWidth()) {
+        if (!this.readOnly && palette.getIsOpen() && mouseX < palette.getWidth()) {
             return this.palette.mouseScrolled(mouseX, mouseY, scrollY);
         } else {
             return this.canvas.mouseScrolled(mouseX, mouseY, scrollY);
@@ -162,6 +255,9 @@ public class DiagramScreen extends Screen implements DiagramMediator {
 
     @Override
     public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
+        if (this.readOnly) {
+            return super.keyPressed(keyCode, scanCode, modifiers);
+        }
         if (this.palette.keyPressed(keyCode, scanCode, modifiers)) return true;
         if (this.canvas.keyPressed(keyCode, scanCode, modifiers)) return true;
         return super.keyPressed(keyCode, scanCode, modifiers);
@@ -169,6 +265,9 @@ public class DiagramScreen extends Screen implements DiagramMediator {
 
     @Override
     public boolean charTyped(char codePoint, int modifiers) {
+        if (this.readOnly) {
+            return super.charTyped(codePoint, modifiers);
+        }
         if (this.palette.charTyped(codePoint, modifiers)) return true;
         if (this.canvas.charTyped(codePoint, modifiers)) return true;
         return super.charTyped(codePoint, modifiers);
@@ -178,6 +277,9 @@ public class DiagramScreen extends Screen implements DiagramMediator {
     public boolean isPauseScreen() { return false; }
 
     @Override
+    public boolean isReadOnly() { return this.readOnly; }
+
+    @Override
     public CanvasController getCanvas() { return canvas; }
 
     @Override
@@ -185,6 +287,9 @@ public class DiagramScreen extends Screen implements DiagramMediator {
 
     @Override
     public ToolbarController getToolbar() { return toolbar; }
+
+    @Override
+    public PageNavController getPageNav() { return pageNav; }
 
     @Override
     public void onToolChanged() {
@@ -201,9 +306,44 @@ public class DiagramScreen extends Screen implements DiagramMediator {
     }
 
     @Override
+    public void onPageChanged(DiagramData newPageData) {
+        if (this.canvas != null) {
+            this.canvas.loadPage(newPageData);
+        }
+    }
+
+    @Override
     public void removed() {
         super.removed();
-        DiagramData newData = CanvasSaveFactory.create(this.canvas);
-        DiagramNetworking.sendSavePacket(newData);
+        if (!this.readOnly) {
+            DiagramData currentSnapshot = CanvasSaveFactory.create(this.canvas);
+            DiagramBookData bookToSave = this.pageNav.buildSaveData(currentSnapshot, this.palette.getIsOpen());
+            DiagramNetworking.sendSavePacket(bookToSave, this.hand);
+        }
+    }
+
+    @Override
+    public InteractionHand getHand() {
+        return this.hand;
+    }
+
+    public boolean isWireless() {
+        return !this.readOnly && Diagram.hasWifi(this.blueprintStack);
+    }
+
+    public void onPageReceived(DiagramData pageData, int revision, Optional<InteractionHand> targetHand) {
+        if (targetHand.isEmpty() || targetHand.get() != this.hand) {
+            return;
+        }
+
+        if (this.minecraft != null && this.minecraft.player != null) {
+            ItemStack updated = this.minecraft.player.getItemInHand(this.hand);
+            if (!Diagram.hasWifi(updated) || !Diagram.canEdit(updated, this.minecraft.player)) {
+                return;
+            }
+            this.blueprintStack = updated;
+        }
+
+        this.pageNav.onPageReceived(pageData, revision);
     }
 }

@@ -156,28 +156,24 @@ public class NodeView {
             guiGraphics.fill(node.x() - 6, portY, node.x() + 2, portY + 12, 0xFF222222);
             guiGraphics.renderOutline(node.x() - 6, portY, 8, 12, 0xFFAAAAAA);
 
-            int outX = node.x() + w + 2;
-            int totalOutHeight = outputs.size() * 18;
-            int startOutY = node.y() + (h - totalOutHeight) / 2;
-
             for (int i = 0; i < outputs.size(); i++) {
-                int outY = startOutY + (i * 18);
-                guiGraphics.fill(outX, outY, outX + 16, outY + 16, 0xFF111111);
-                guiGraphics.renderOutline(outX, outY, 16, 16, 0xFF444444);
+                int outX = OutputPortLayout.x(node);
+                int outY = OutputPortLayout.y(node, i, outputs.size());
+                guiGraphics.fill(outX, outY, outX + OutputPortLayout.SIZE, outY + OutputPortLayout.SIZE, 0xFF111111);
+                guiGraphics.renderOutline(outX, outY, OutputPortLayout.SIZE, OutputPortLayout.SIZE, 0xFF444444);
 
                 EmiStack outStack = getStack(outputs.get(i).itemId());
                 int amount = outputs.get(i).amount();
 
                 guiGraphics.pose().pushPose();
-                guiGraphics.pose().translate(outX + 4, outY + 4, ZLayers.NODE_CONTENT);
-                guiGraphics.pose().scale(0.5f, 0.5f, 1.0f);
+                guiGraphics.pose().translate(outX + OutputPortLayout.ICON_PADDING, outY + OutputPortLayout.ICON_PADDING, ZLayers.NODE_CONTENT);
                 outStack.render(guiGraphics, 0, 0, 0f);
 
                 if (amount > 1) {
                     String qtyStr = outStack.getItemStack().isEmpty() ? amount + "mB" : String.valueOf(amount);
                     guiGraphics.pose().pushPose();
-                    guiGraphics.pose().translate(10, 10, ZLayers.NODE_OVERLAY);
-                    guiGraphics.pose().scale(1.0f, 1.0f, 1.0f);
+                    guiGraphics.pose().translate(OutputPortLayout.ICON_SIZE - 4, OutputPortLayout.ICON_SIZE - 4, ZLayers.NODE_OVERLAY);
+                    guiGraphics.pose().scale(0.5f, 0.5f, 1.0f);
                     guiGraphics.drawString(font, qtyStr, 0, 0, 0xFFFFFFFF, true);
                     guiGraphics.pose().popPose();
                 }

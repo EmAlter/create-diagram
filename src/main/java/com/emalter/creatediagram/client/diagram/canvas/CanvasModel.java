@@ -1,5 +1,6 @@
 package com.emalter.creatediagram.client.diagram.canvas;
 
+import com.emalter.creatediagram.client.diagram.canvas.text.TextController;
 import com.emalter.creatediagram.component.DiagramNode;
 import com.emalter.creatediagram.client.diagram.Color;
 import com.emalter.creatediagram.client.toolbar.Tool;
@@ -16,11 +17,6 @@ import java.util.UUID;
 public class CanvasModel {
 	Tool currentTool = Tool.PEN;
 	int currentColor = Color.WHITE.getHexValue();
-
-	boolean isColorMenuOpen = false;
-	int colorMenuAnchorX = 0;
-	int colorMenuAnchorY = 0;
-	String previewItemType = null;
 
 	public record DiagramStroke(UUID id, int color, List<int[]> points) {}
 	final List<DiagramStroke> strokes = new ArrayList<>();
@@ -54,20 +50,22 @@ public class CanvasModel {
 	protected TextModel textModel = null;
 	protected EdgeModel edgeModel = null;
 	protected EdgeController edgeController = null;
-	protected com.emalter.creatediagram.client.diagram.canvas.text.TextController textController = null;
+	protected TextController textController = null;
 	protected NodeController nodeController = null;
 
-	public void setPreviewItem(String itemType) { this.previewItemType = itemType; }
 	public void setNodes(List<DiagramNode> loadedNodes) { this.nodes = new ArrayList<>(loadedNodes); }
 	public void addNode(DiagramNode node) { this.nodes.add(node); }
 	public List<DiagramNode> getNodes() { return this.nodes; }
 	public float getZoom() { return this.zoom; }
-	public EdgeController getEdgeController() { return this.edgeController; }
 	public java.util.List<com.emalter.creatediagram.component.DiagramEdge> getEdges() { return this.edgeModel != null ? this.edgeModel.getEdges() : java.util.List.of(); }
 	public void setEdges(java.util.List<com.emalter.creatediagram.component.DiagramEdge> edges) { if (this.edgeModel != null) this.edgeModel.setEdges(edges); }
 	public List<DiagramStroke> getStrokes() { return this.strokes; }
-	public void setStrokes(List<DiagramStroke> loadedStrokes) { this.strokes.clear(); if (loadedStrokes != null) this.strokes.addAll(loadedStrokes); }
-
+	public void setStrokes(List<DiagramStroke> strokes) {
+		this.strokes.clear();
+		if (strokes != null) {
+			this.strokes.addAll(strokes);
+		}
+	}
 	public int getNodeWidth(String itemType) {
 		if (itemType.equals("creatediagram:text_comment")) return 60;
 		if (itemType.contains("crushing_wheel")) return 80;

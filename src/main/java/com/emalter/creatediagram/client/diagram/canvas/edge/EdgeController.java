@@ -4,6 +4,7 @@ import com.emalter.creatediagram.client.diagram.canvas.CanvasController;
 import com.emalter.creatediagram.component.DiagramEdge;
 import com.emalter.creatediagram.component.DiagramNode;
 import com.emalter.creatediagram.component.OutputPort;
+import com.emalter.creatediagram.client.diagram.canvas.node.OutputPortLayout;
 import net.minecraft.client.gui.GuiGraphics;
 
 import java.util.List;
@@ -72,13 +73,11 @@ public class EdgeController {
 
                 if (canvasController.isMachine(node.itemType())) {
                     List<OutputPort> outputs = canvasController.getDynamicOutputs(node);
-                    int outX = node.x() + node.width() + 2;
-                    int totalOutHeight = outputs.size() * 18;
-                    int startOutY = node.y() + (node.height() - totalOutHeight) / 2;
-
                     for (int i = 0; i < outputs.size(); i++) {
-                        int outY = startOutY + (i * 18);
-                        if (worldX >= outX && worldX <= outX + 16 && worldY >= outY && worldY <= outY + 16) {
+                        int outX = OutputPortLayout.x(node);
+                        int outY = OutputPortLayout.y(node, i, outputs.size());
+                        if (worldX >= outX && worldX < outX + OutputPortLayout.SIZE
+                                && worldY >= outY && worldY < outY + OutputPortLayout.SIZE) {
                             if (canvasController.getRemainingOutputAmount(node, outputs.get(i).itemId()) > 0) {
                                 model.setDraggingFromNode(node);
                                 model.setDraggingOutputItem(outputs.get(i).itemId());

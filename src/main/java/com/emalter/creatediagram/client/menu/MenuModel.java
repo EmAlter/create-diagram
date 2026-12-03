@@ -95,9 +95,7 @@ public class MenuModel {
                 }
             }
         } else {
-            items.addAll(modRegistry.getOrDefault(selectedMod, List.of()).stream()
-                    .filter(s -> s.getName().getString().toLowerCase().contains(query))
-                    .toList());
+            items.addAll(modRegistry.getOrDefault(selectedMod, List.of()));
         }
         this.cachedItemsToRender = items;
     }
@@ -156,6 +154,11 @@ public class MenuModel {
         return null;
     }
 
+    public void setInitialState(boolean isOpen) {
+        this.isOpen = isOpen;
+        this.currentX = isOpen ? 0 : -this.width;
+    }
+    
     public boolean isLoaded() { return isLoaded; }
     public int getWidth() { return width; }
     public int getHeight() { return height; }
@@ -171,7 +174,6 @@ public class MenuModel {
     public float getCurrentX() { return currentX; }
     public void setCurrentX(float currentX) { this.currentX = currentX; }
     public String getSelectedMod() { return selectedMod; }
-    public String getSearchBoxValue() { return searchBoxValue; }
     public double getCategoryScrollOffset() { return categoryScrollOffset; }
     public void setCategoryScrollOffset(double offset) { this.categoryScrollOffset = offset; }
     public List<String> getAvailableMods() { return availableMods; }

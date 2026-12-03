@@ -4,6 +4,7 @@ import com.emalter.creatediagram.client.diagram.canvas.CanvasController;
 import com.emalter.creatediagram.component.DiagramEdge;
 import com.emalter.creatediagram.component.DiagramNode;
 import com.emalter.creatediagram.component.OutputPort;
+import com.emalter.creatediagram.client.diagram.canvas.node.OutputPortLayout;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 
@@ -19,9 +20,6 @@ import net.minecraft.client.renderer.GameRenderer;
 import org.joml.Matrix4f;
 
 public class EdgeView {
-
-    public EdgeView(EdgeModel model) {
-    }
 
     public void render(GuiGraphics guiGraphics, EdgeModel model, CanvasController canvasController) {
         Font font = net.minecraft.client.Minecraft.getInstance().font;
@@ -52,9 +50,8 @@ public class EdgeView {
             for (int i = 0; i < outputs.size(); i++) {
                 if (outputs.get(i).itemId().equals(edge.outputItem())) outIndex = i;
             }
-            startX = from.x() + from.width() + 18;
-            int totalOutHeight = outputs.size() * 18;
-            startY = from.y() + (from.height() - totalOutHeight) / 2 + (outIndex * 18) + 8;
+            startX = OutputPortLayout.connectionX(from);
+            startY = OutputPortLayout.connectionY(from, outIndex, outputs.size());
         } else {
             startX = from.x() + from.width() + 8;
             startY = from.y() + (from.height() / 2);
@@ -64,8 +61,7 @@ public class EdgeView {
         int endY = to.y() + (to.height() / 2);
 
         drawBezierCurve(guiGraphics, startX, startY, endX, endY, 0xFFFFAA00);
-
-        // RIPRISTINATO: Il badge grafico compare solo in uscita da un macchinario
+        
         if (canvasController.isMachine(from.itemType())) {
             int[] midPoint = getBezierMidPoint(startX, startY, endX, endY);
             int badgeX = midPoint[0] - 8;
@@ -126,9 +122,8 @@ public class EdgeView {
             startY = draggingNode.y() + (draggingNode.height() / 2);
         } else {
             List<OutputPort> outputs = canvasController.getDynamicOutputs(draggingNode);
-            int totalOutHeight = outputs.size() * 18;
-            startX = draggingNode.x() + draggingNode.width() + 18;
-            startY = draggingNode.y() + (draggingNode.height() - totalOutHeight) / 2 + (slotIndex * 18) + 8;
+            startX = OutputPortLayout.connectionX(draggingNode);
+            startY = OutputPortLayout.connectionY(draggingNode, slotIndex, outputs.size());
         }
         drawBezierCurve(guiGraphics, startX, startY, model.getMouseWorldX(), model.getMouseWorldY(), 0x88FFAA00);
     }
@@ -145,9 +140,8 @@ public class EdgeView {
             for (int i = 0; i < outputs.size(); i++) {
                 if (outputs.get(i).itemId().equals(edge.outputItem())) outIndex = i;
             }
-            startX = from.x() + from.width() + 18;
-            int totalOutHeight = outputs.size() * 18;
-            startY = from.y() + (from.height() - totalOutHeight) / 2 + (outIndex * 18) + 8;
+            startX = OutputPortLayout.connectionX(from);
+            startY = OutputPortLayout.connectionY(from, outIndex, outputs.size());
         } else {
             startX = from.x() + from.width() + 8;
             startY = from.y() + (from.height() / 2);

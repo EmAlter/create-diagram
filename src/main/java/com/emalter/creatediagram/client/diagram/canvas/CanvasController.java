@@ -5,17 +5,19 @@ import com.emalter.creatediagram.client.diagram.canvas.edge.EdgeController;
 import com.emalter.creatediagram.client.diagram.canvas.edge.EdgeModel;
 import com.emalter.creatediagram.client.diagram.canvas.edge.EdgeView;
 import com.emalter.creatediagram.client.diagram.canvas.node.DiagramNodeFactory;
-import com.emalter.creatediagram.client.diagram.canvas.text.TextController;
-import com.emalter.creatediagram.client.diagram.canvas.text.TextModel;
-import com.emalter.creatediagram.client.diagram.canvas.text.TextView;
 import com.emalter.creatediagram.client.diagram.canvas.node.NodeController;
 import com.emalter.creatediagram.client.diagram.canvas.node.NodeModel;
 import com.emalter.creatediagram.client.diagram.canvas.node.NodeView;
+import com.emalter.creatediagram.client.diagram.canvas.node.OutputPortLayout;
+import com.emalter.creatediagram.client.diagram.canvas.text.TextController;
+import com.emalter.creatediagram.client.diagram.canvas.text.TextModel;
+import com.emalter.creatediagram.client.diagram.canvas.text.TextView;
+import com.emalter.creatediagram.client.toolbar.Tool;
+import com.emalter.creatediagram.component.DiagramData;
 import com.emalter.creatediagram.component.DiagramEdge;
-import com.emalter.creatediagram.logic.integration.ModIntegration;
 import com.emalter.creatediagram.component.DiagramNode;
 import com.emalter.creatediagram.component.OutputPort;
-import com.emalter.creatediagram.client.toolbar.Tool;
+import com.emalter.creatediagram.logic.integration.ModIntegration;
 import dev.emi.emi.api.stack.EmiStack;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
@@ -24,7 +26,6 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.Mth;
 
-import java.sql.NClob;
 import java.util.*;
 
 public class CanvasController {
@@ -33,7 +34,8 @@ public class CanvasController {
     private final Font font;
     private final DiagramMediator mediator;
     private final ModIntegration modIntegration = ModIntegration.get();
-    
+    private final boolean readOnly;
+
     private final Map<String, Boolean> machineCache = new HashMap<>();
     private final Map<String, EmiStack> stackCache = new HashMap<>();
     private final Map<String, List<String>> catalystCache = new HashMap<>();
@@ -41,21 +43,24 @@ public class CanvasController {
     public boolean isMachine(String id) {
         return machineCache.computeIfAbsent(id, modIntegration::isMachine);
     }
+
     public EmiStack getStack(String id) {
         return stackCache.computeIfAbsent(id, modIntegration::getStack);
     }
+
     public List<String> getValidCatalystsForMachine(String id) {
         return catalystCache.computeIfAbsent(id, modIntegration::getValidCatalystsForMachine);
     }
 
-    public CanvasController(Font font, DiagramMediator mediator) {
+    public CanvasController(Font font, DiagramMediator mediator, boolean readOnly) {
         this.font = font;
         this.mediator = mediator;
         this.model = new CanvasModel();
         this.view = new CanvasView(font);
+        this.readOnly = readOnly;
 
         EdgeModel em = new EdgeModel();
-        EdgeView ev = new EdgeView(em);
+        EdgeView ev = new EdgeView();
         EdgeController ec = new EdgeController(em, ev);
         this.model.edgeModel = em;
         this.model.edgeController = ec;
@@ -68,20 +73,11 @@ public class CanvasController {
 
         NodeModel nm = new NodeModel();
         NodeView nv = new NodeView(font);
-        NodeController nc = new NodeController(nm, nv);
-        this.model.nodeController = nc;
+        this.model.nodeController = new NodeController(nm, nv);
     }
-    
+
     public void render(GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTick, int screenWidth, int screenHeight) {
-        // 1. Usa il Mediator per parlare con il MenuController!
-        int paletteWidth = mediator.getPalette().getIsOpen() ? mediator.getPalette().getWidth() : 0;
-        String draggingId = mediator.getPalette().getDraggingItemId();
-
-        // 2. Aggiorna il modello autonomamente
-        model.setPreviewItem(draggingId);
-
-        // 3. Passa il dato alla View
-        view.render(guiGraphics, mouseX, mouseY, partialTick, screenWidth, screenHeight, paletteWidth, this);
+        view.render(guiGraphics, mouseX, mouseY, partialTick, screenWidth, screenHeight, this);
     }
 
     public List<OutputPort> getDynamicOutputs(DiagramNode node) {
@@ -112,7 +108,6 @@ public class CanvasController {
             if (!isMachine(node.itemType())) continue;
             List<OutputPort> validOutputs = getDynamicOutputs(node);
             for (OutputPort out : validOutputs) {
-                // NUOVO: Non forzare il bilanciamento/rimozione se l'output è infinito!
                 if (out.recipeType() == com.emalter.creatediagram.logic.RecipeType.INFINITE) continue;
                 balanceEdges(node.id(), out.itemId(), out.amount());
             }
@@ -143,7 +138,6 @@ public class CanvasController {
         if (isMachine(fromNode.itemType())) {
             for (OutputPort out : getDynamicOutputs(fromNode)) {
                 if (out.itemId().equals(outputItem)) {
-                    // NUOVO: Se l'output è infinito, diamo disponibilità illimitata di archi
                     if (out.recipeType() == com.emalter.creatediagram.logic.RecipeType.INFINITE) return 99999;
                     maxAllowed = out.amount();
                     break;
@@ -160,7 +154,13 @@ public class CanvasController {
     }
 
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
-        int paletteWidth = mediator.getPalette().getIsOpen() ? mediator.getPalette().getWidth() : 0;
+        if (this.readOnly) {
+            if (button == 0 || button == 1) {
+                model.isPanning = true;
+                return true;
+            }
+            return false;
+        }
 
         double worldX = getWorldX(mouseX);
         double worldY = getWorldY(mouseY);
@@ -202,13 +202,11 @@ public class CanvasController {
 
                 if (isMachine(node.itemType())) {
                     List<OutputPort> outputs = getDynamicOutputs(node);
-                    int outX = node.x() + node.width() + 2;
-                    int totalOutHeight = outputs.size() * 18;
-                    int startOutY = node.y() + (node.height() - totalOutHeight) / 2;
-
                     for (int j = 0; j < outputs.size(); j++) {
-                        int outY = startOutY + (j * 18);
-                        if (worldX >= outX && worldX <= outX + 16 && worldY >= outY && worldY <= outY + 16) {
+                        int outX = OutputPortLayout.x(node);
+                        int outY = OutputPortLayout.y(node, j, outputs.size());
+                        if (worldX >= outX && worldX < outX + OutputPortLayout.SIZE
+                                && worldY >= outY && worldY < outY + OutputPortLayout.SIZE) {
                             DiagramNode updatedNode = model.nodeController.cycleOutputTarget(node, model.nodes, getEdges());
                             if (updatedNode != null) {
                                 model.nodes.set(i, updatedNode);
@@ -256,7 +254,7 @@ public class CanvasController {
 
                 if (!isComment && !isMachine && worldX >= node.x() + w - 16 && worldX <= node.x() + w && worldY >= node.y() && worldY <= node.y() + 14) {
                     model.nodeWithActiveAmountField = node.id();
-                    model.activeAmountField = new EditBox(this.font, node.x() + (w/2) - 15, node.y() - 16, 30, 14, Component.literal("Qty"));
+                    model.activeAmountField = new EditBox(this.font, node.x() + (w / 2) - 15, node.y() - 16, 30, 14, Component.literal("Qty"));
                     model.activeAmountField.setValue(String.valueOf(node.amount()));
                     model.activeAmountField.setFocused(true);
                     return true;
@@ -277,7 +275,8 @@ public class CanvasController {
                         int cloneX = node.x() + node.width() + 20;
                         int cloneY = node.y() + node.height() + 20;
                         while (!isPositionValid(cloneX, cloneY, node.width(), node.height(), null)) {
-                            cloneX += 20; cloneY += 20;
+                            cloneX += 20;
+                            cloneY += 20;
                         }
                         DiagramNode clonedNode = new DiagramNode(UUID.randomUUID(), node.itemType(), cloneX, cloneY, node.property(), node.amount(), node.color(), w, h);
                         model.nodes.add(clonedNode);
@@ -302,9 +301,17 @@ public class CanvasController {
                     return true;
                 }
                 if (model.currentTool == Tool.LINE) {
-                    model.lineStartX = (int) worldX; model.lineStartY = (int) worldY; model.lineCurrentX = model.lineStartX; model.lineCurrentY = model.lineStartY; model.isDrawingLine = true; return true;
+                    model.lineStartX = (int) worldX;
+                    model.lineStartY = (int) worldY;
+                    model.lineCurrentX = model.lineStartX;
+                    model.lineCurrentY = model.lineStartY;
+                    model.isDrawingLine = true;
+                    return true;
                 }
-                if (model.currentTool == Tool.ERASER) { eraseAt((int) worldX, (int) worldY); return true; }
+                if (model.currentTool == Tool.ERASER) {
+                    eraseAt((int) worldX, (int) worldY);
+                    return true;
+                }
             }
             if (hitNode) return true;
         }
@@ -312,8 +319,15 @@ public class CanvasController {
     }
 
     public boolean mouseDragged(double mouseX, double mouseY, int button, double dragX, double dragY) {
-        if (model.isPanning) { model.offsetX += dragX; model.offsetY += dragY; return true; }
-        double worldX = getWorldX(mouseX); double worldY = getWorldY(mouseY);
+        if (model.isPanning) {
+            model.offsetX += dragX;
+            model.offsetY += dragY;
+            return true;
+        }
+        if (this.readOnly) return false;
+
+        double worldX = getWorldX(mouseX);
+        double worldY = getWorldY(mouseY);
         if (model.edgeController != null && model.edgeController.mouseDragged(worldX, worldY, button)) return true;
 
         if (model.resizingNode != null) {
@@ -323,9 +337,11 @@ public class CanvasController {
                 int newH = model.resizeStartHeight + (int) (worldY - model.resizeMouseStartY);
                 int minW = model.resizingNode.itemType().equals("creatediagram:text_comment") ? 80 : 40;
                 int minH = model.resizingNode.itemType().equals("creatediagram:text_comment") ? 20 : (model.resizingNode.itemType().contains("mechanical_mixer") || model.resizingNode.itemType().contains("mechanical_press") ? 60 : 40);
-                newW = Math.max(minW, newW); newH = Math.max(minH, newH);
+                newW = Math.max(minW, newW);
+                newH = Math.max(minH, newH);
                 DiagramNode updatedNode = new DiagramNode(model.resizingNode.id(), model.resizingNode.itemType(), model.resizingNode.x(), model.resizingNode.y(), model.resizingNode.property(), model.resizingNode.amount(), model.resizingNode.color(), newW, newH);
-                model.nodes.set(index, updatedNode); model.resizingNode = updatedNode;
+                model.nodes.set(index, updatedNode);
+                model.resizingNode = updatedNode;
             }
             return true;
         }
@@ -333,32 +349,52 @@ public class CanvasController {
         if (model.draggedNode != null) {
             int index = model.nodes.indexOf(model.draggedNode);
             if (index != -1) {
-                DiagramNode updatedNode = new DiagramNode(model.draggedNode.id(), model.draggedNode.itemType(), (int) worldX - (model.draggedNode.width()/2), (int) worldY - (model.draggedNode.height()/2), model.draggedNode.property(), model.draggedNode.amount(), model.draggedNode.color(), model.draggedNode.width(), model.draggedNode.height());
-                model.nodes.set(index, updatedNode); model.draggedNode = updatedNode;
+                DiagramNode updatedNode = new DiagramNode(model.draggedNode.id(), model.draggedNode.itemType(), (int) worldX - (model.draggedNode.width() / 2), (int) worldY - (model.draggedNode.height() / 2), model.draggedNode.property(), model.draggedNode.amount(), model.draggedNode.color(), model.draggedNode.width(), model.draggedNode.height());
+                model.nodes.set(index, updatedNode);
+                model.draggedNode = updatedNode;
             }
             return true;
         }
 
         if (model.currentTool == Tool.PEN && model.currentStrokePoints != null) {
-            int[] lastP = model.currentStrokePoints.get(model.currentStrokePoints.size() - 1);
+            int[] lastP = model.currentStrokePoints.getLast();
             if (Math.hypot(worldX - lastP[0], worldY - lastP[1]) > 3.0) model.currentStrokePoints.add(new int[]{(int) worldX, (int) worldY});
             return true;
         }
-        if (model.currentTool == Tool.LINE && model.isDrawingLine) { model.lineCurrentX = (int) worldX; model.lineCurrentY = (int) worldY; return true; }
-        if (model.currentTool == Tool.ERASER) { eraseAt((int) worldX, (int) worldY); return true; }
+        if (model.currentTool == Tool.LINE && model.isDrawingLine) {
+            model.lineCurrentX = (int) worldX;
+            model.lineCurrentY = (int) worldY;
+            return true;
+        }
+        if (model.currentTool == Tool.ERASER) {
+            eraseAt((int) worldX, (int) worldY);
+            return true;
+        }
         return false;
     }
 
     public boolean mouseReleased(double mouseX, double mouseY, int button) {
+        if (this.readOnly) {
+            model.isPanning = false;
+            return false;
+        }
+
         if (button == 1) model.isPanning = false;
-        double worldX = getWorldX(mouseX); double worldY = getWorldY(mouseY);
+        double worldX = getWorldX(mouseX);
+        double worldY = getWorldY(mouseY);
 
         if (model.currentTool == Tool.PEN && model.currentStrokePoints != null) {
             if (model.currentStrokePoints.size() > 1) model.strokes.add(new CanvasModel.DiagramStroke(UUID.randomUUID(), model.currentColor, model.currentStrokePoints));
-            model.currentStrokePoints = null; return true;
+            model.currentStrokePoints = null;
+            return true;
         }
 
-        if (model.currentTool == Tool.LINE && model.isDrawingLine) { List<int[]> pts = List.of(new int[]{model.lineStartX, model.lineStartY}, new int[]{(int) worldX, (int) worldY}); model.strokes.add(new CanvasModel.DiagramStroke(UUID.randomUUID(), model.currentColor, pts)); model.isDrawingLine = false; return true; }
+        if (model.currentTool == Tool.LINE && model.isDrawingLine) {
+            List<int[]> pts = List.of(new int[]{model.lineStartX, model.lineStartY}, new int[]{(int) worldX, (int) worldY});
+            model.strokes.add(new CanvasModel.DiagramStroke(UUID.randomUUID(), model.currentColor, pts));
+            model.isDrawingLine = false;
+            return true;
+        }
         if (model.edgeController != null && model.edgeController.mouseReleased(worldX, worldY, this, button)) return true;
 
         if (model.resizingNode != null) {
@@ -366,20 +402,27 @@ public class CanvasController {
             int snappedH = Math.round(model.resizingNode.height() / 20.0f) * 20;
             int minW = model.resizingNode.itemType().equals("creatediagram:text_comment") ? 80 : 40;
             int minH = model.resizingNode.itemType().equals("creatediagram:text_comment") ? 20 : (model.resizingNode.itemType().contains("mechanical_mixer") || model.resizingNode.itemType().contains("mechanical_press") ? 60 : 40);
-            snappedW = Math.max(minW, snappedW); snappedH = Math.max(minH, snappedH);
+            snappedW = Math.max(minW, snappedW);
+            snappedH = Math.max(minH, snappedH);
             int index = model.nodes.indexOf(model.resizingNode);
             if (index != -1) model.nodes.set(index, new DiagramNode(model.resizingNode.id(), model.resizingNode.itemType(), model.resizingNode.x(), model.resizingNode.y(), model.resizingNode.property(), model.resizingNode.amount(), model.resizingNode.color(), snappedW, snappedH));
-            model.resizingNode = null; return true;
+            model.resizingNode = null;
+            return true;
         }
 
         if (model.draggedNode != null) {
             int snappedX = Math.round(model.draggedNode.x() / 20.0f) * 20;
             int snappedY = Math.round(model.draggedNode.y() / 20.0f) * 20;
-            int currentW = model.draggedNode.width(); int currentH = model.draggedNode.height();
-            if (!isPositionValid(snappedX, snappedY, currentW, currentH, model.draggedNode.id())) { snappedX = model.dragStartX; snappedY = model.dragStartY; }
+            int currentW = model.draggedNode.width();
+            int currentH = model.draggedNode.height();
+            if (!isPositionValid(snappedX, snappedY, currentW, currentH, model.draggedNode.id())) {
+                snappedX = model.dragStartX;
+                snappedY = model.dragStartY;
+            }
             int index = model.nodes.indexOf(model.draggedNode);
             if (index != -1) model.nodes.set(index, new DiagramNode(model.draggedNode.id(), model.draggedNode.itemType(), snappedX, snappedY, model.draggedNode.property(), model.draggedNode.amount(), model.draggedNode.color(), currentW, currentH));
-            model.draggedNode = null; return true;
+            model.draggedNode = null;
+            return true;
         }
         return false;
     }
@@ -405,13 +448,21 @@ public class CanvasController {
     }
 
     public void addTextComment(int worldX, int worldY) {
+        if (this.readOnly) return;
         DiagramNode comment = DiagramNodeFactory.createNode(DiagramNodeFactory.NodeCategory.TEXT, "creatediagram:text_comment", worldX, worldY, 80, 20);
         model.nodes.add(comment);
         model.textModel.startEditing(comment.id(), "");
     }
+
     private void eraseAt(int wx, int wy) {
-        model.strokes.removeIf(stroke -> { for (int[] p : stroke.points()) { if (Math.hypot(p[0] - wx, p[1] - wy) < 25.0) return true; } return false; });
+        model.strokes.removeIf(stroke -> {
+            for (int[] p : stroke.points()) {
+                if (Math.hypot(p[0] - wx, p[1] - wy) < 25.0) return true;
+            }
+            return false;
+        });
     }
+
     public void closeAndSaveAmountField() {
         if (model.nodeWithActiveAmountField != null && model.activeAmountField != null) {
             DiagramNode node = model.findNode(model.nodeWithActiveAmountField);
@@ -424,31 +475,58 @@ public class CanvasController {
                     EmiStack stackInfo = getStack(node.itemType());
                     int maxAllowed = stackInfo.getItemStack().isEmpty() ? 1000000 : 64;
                     if (newAmount > maxAllowed) newAmount = maxAllowed;
-                } catch (NumberFormatException e) { newAmount = node.amount(); }
+                } catch (NumberFormatException e) {
+                    newAmount = node.amount();
+                }
                 model.nodes.set(idx, new DiagramNode(node.id(), node.itemType(), node.x(), node.y(), node.property(), newAmount, node.color(), node.width(), node.height()));
             }
         }
-        model.activeAmountField = null; model.nodeWithActiveAmountField = null;
+        model.activeAmountField = null;
+        model.nodeWithActiveAmountField = null;
     }
+
     public boolean mouseScrolled(double mouseX, double mouseY, double scrollY) {
         float zoomDelta = (float) Math.signum(scrollY) * 0.15f * model.zoom;
         float newZoom = Mth.clamp(model.zoom + zoomDelta, model.MIN_ZOOM, model.MAX_ZOOM);
         if (newZoom != model.zoom) {
-            double worldXBefore = getWorldX(mouseX); double worldYBefore = getWorldY(mouseY);
-            model.zoom = newZoom; model.offsetX = mouseX - (worldXBefore * model.zoom); model.offsetY = mouseY - (worldYBefore * model.zoom);
+            double worldXBefore = getWorldX(mouseX);
+            double worldYBefore = getWorldY(mouseY);
+            model.zoom = newZoom;
+            model.offsetX = mouseX - (worldXBefore * model.zoom);
+            model.offsetY = mouseY - (worldYBefore * model.zoom);
         }
         return true;
     }
+
     public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
-        if (model.activeAmountField != null) { if (keyCode == 257) { closeAndSaveAmountField(); return true; } return model.activeAmountField.keyPressed(keyCode, scanCode, modifiers); }
-        if (model.textController.isEditing()) { if (model.textController.keyPressed(keyCode, scanCode, modifiers)) syncEditedComment(); return true; }
+        if (this.readOnly) return false;
+        if (model.activeAmountField != null) {
+            if (keyCode == 257) {
+                closeAndSaveAmountField();
+                return true;
+            }
+            return model.activeAmountField.keyPressed(keyCode, scanCode, modifiers);
+        }
+        if (model.textController.isEditing()) {
+            if (model.textController.keyPressed(keyCode, scanCode, modifiers)) syncEditedComment();
+            return true;
+        }
         return false;
     }
+
     public boolean charTyped(char codePoint, int modifiers) {
-        if (model.activeAmountField != null) { if (Character.isDigit(codePoint)) return model.activeAmountField.charTyped(codePoint, modifiers); return true; }
-        if (model.textController.isEditing()) { if (model.textController.charTyped(codePoint, modifiers)) syncEditedComment(); return true; }
+        if (this.readOnly) return false;
+        if (model.activeAmountField != null) {
+            if (Character.isDigit(codePoint)) return model.activeAmountField.charTyped(codePoint, modifiers);
+            return true;
+        }
+        if (model.textController.isEditing()) {
+            if (model.textController.charTyped(codePoint, modifiers)) syncEditedComment();
+            return true;
+        }
         return false;
     }
+
     public void syncEditedComment() {
         if (!model.textController.isEditing()) return;
         UUID editingNodeId = model.textController.getEditingNodeId();
@@ -461,7 +539,6 @@ public class CanvasController {
 
     public boolean isEdgeInfinite(DiagramEdge edge) {
         DiagramNode fromNode = findNode(edge.fromNode());
-        // Infinite edges are only valid if the source node is a machine and the output port is marked as infinite.
         if (fromNode == null || !isMachine(fromNode.itemType())) return false;
 
         for (OutputPort out : getDynamicOutputs(fromNode)) {
@@ -472,6 +549,25 @@ public class CanvasController {
         return false;
     }
 
+    public void loadPage(DiagramData data) {
+        closeAndSaveAmountField();
+        model.draggedNode = null;
+        model.resizingNode = null;
+        model.nodeWithOpenMenu = null;
+        model.currentStrokePoints = null;
+        model.isDrawingLine = false;
+
+        DiagramData target = (data != null) ? data : DiagramData.empty();
+        setNodes(target.nodes() != null ? new ArrayList<>(target.nodes()) : new ArrayList<>());
+        setEdges(target.edges() != null ? new ArrayList<>(target.edges()) : new ArrayList<>());
+        setStrokes(target.strokes() != null ? new ArrayList<>(target.strokes()) : new ArrayList<>());
+        setOffset(target.offsetX(), target.offsetY());
+        setZoom(target.zoom());
+    }
+
+    public boolean isMouseOverPageNav(double mouseX, double mouseY) {
+        return mediator.getPageNav() != null && mediator.getPageNav().isOverWidget(mouseX, mouseY);
+    }
     public void setCurrentTool(Tool tool) { this.model.currentTool = tool; }
     public void setCurrentColor(int color) { this.model.currentColor = color; }
     public TextController getTextController() { return this.model.textController; }
@@ -482,7 +578,6 @@ public class CanvasController {
     public double getOffsetY() { return model.getOffsetY(); }
     public void setOffset(double x, double y) { model.setOffset(x, y); }
     public void setZoom(float zoom) { model.setZoom(zoom); }
-    public void setPreviewItem(String itemType) { model.setPreviewItem(itemType); }
     public List<DiagramNode> getNodes() { return model.getNodes(); }
     public void setNodes(List<DiagramNode> nodes) { model.setNodes(nodes); }
     public List<DiagramEdge> getEdges() { return model.getEdges(); }
@@ -490,7 +585,7 @@ public class CanvasController {
     public void setStrokes(List<CanvasModel.DiagramStroke> strokes) { model.setStrokes(strokes); }
     public double getWorldX(double mouseX) { return model.getWorldX(mouseX); }
     public double getWorldY(double mouseY) { return model.getWorldY(mouseY); }
-    public void addNode(DiagramNode node) { model.addNode(node); }
+    public void addNode(DiagramNode node) { if (!this.readOnly) model.addNode(node); }
     public boolean isPositionValid(int x, int y, int w, int h, UUID ignoreId) { return model.isPositionValid(x, y, w, h, ignoreId); }
     public float getGridSize() { return model.gridSize; }
     public List<int[]> getCurrentStrokePoints() { return model.currentStrokePoints; }
