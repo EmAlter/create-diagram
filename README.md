@@ -1,8 +1,6 @@
 # BUGS AND DEVELOPER NOTES
 
 The mod is still in beta, if you have suggestions, bugs to report, or want to contribute, feel free to open an **Issue**, a **Pull Request** or a **New Discussion**!
-
-I am not good in drawing items and stuff, if you want to help me to draw a better logo or anything else, feel free to contact me! 
 I'll appreciate it!
 
 ![Requires Create](https://cdn.jsdelivr.net/npm/@intergrav/devins-badges@3/assets/cozy/requires/create_vector.svg)
@@ -19,10 +17,10 @@ I'll appreciate it!
 [![CurseForge Downloads](https://img.shields.io/curseforge/dt/1549737?style=flat&logo=curseforge&label=CurseForge&color=F16436)](https://www.curseforge.com/minecraft/mc-mods/create-diagram)
 [![Buy Me a Coffee](https://img.shields.io/badge/Buy%20Me%20a%20Coffee-ffdd00?style=flat&logo=buy-me-a-coffee&logoColor=black)](https://www.buymeacoffee.com/emalter)
 
-
-**Mod Loader:** NeoForge (1.21.1)
+**Mod Loader:** Forge (1.20.1) | NeoForge (1.21.1)
 
 **Required Dependencies:**
+- [Create](https://modrinth.com/mod/create) — The main mod, required for the mod to work.
 - [EMI](https://modrinth.com/mod/emi) — Essential for recipe resolution, tooltips, and GUI rendering.
 - [JEI](https://modrinth.com/mod/jei) — Used by EMI as a "backend".
  
