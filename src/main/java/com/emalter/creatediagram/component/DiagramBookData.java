@@ -2,9 +2,11 @@ package com.emalter.creatediagram.component;
 
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
+//? if >=1.21 {
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
+//?}
 
 import java.util.List;
 
@@ -34,6 +36,7 @@ public record DiagramBookData(
             Codec.INT.listOf().optionalFieldOf("unread_pages", List.of()).forGetter(DiagramBookData::unreadPages)
     ).apply(instance, DiagramBookData::new));
 
+    //? if >=1.21 {
     public static final StreamCodec<RegistryFriendlyByteBuf, DiagramBookData> STREAM_CODEC = StreamCodec.composite(
             ByteBufCodecs.fromCodecWithRegistries(DiagramData.CODEC).apply(ByteBufCodecs.list()), DiagramBookData::pages,
             ByteBufCodecs.VAR_INT, DiagramBookData::currentPage,
@@ -42,6 +45,7 @@ public record DiagramBookData(
             ByteBufCodecs.VAR_INT.apply(ByteBufCodecs.list()), DiagramBookData::unreadPages,
             DiagramBookData::new
     );
+    //?}
 
     public static DiagramBookData singleEmpty() {
         return new DiagramBookData(List.of(DiagramData.empty()), 0, true, 0, List.of());

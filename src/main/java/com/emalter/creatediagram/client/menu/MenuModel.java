@@ -118,6 +118,7 @@ public class MenuModel {
 
     public ItemStack getModIcon(String modid) {
         return modIconCache.computeIfAbsent(modid, id -> {
+            //? if >=1.21 {
             ResourceLocation res = switch (id) {
                 case "create" -> ResourceLocation.parse("create:wrench");
                 case "minecraft" -> ResourceLocation.parse("minecraft:grass_block");
@@ -130,6 +131,20 @@ public class MenuModel {
                 ResourceLocation tabId = net.neoforged.neoforge.common.CreativeModeTabRegistry.getName(tab);
                 if (tabId != null && tabId.getNamespace().equals(id)) return tab.getIconItem();
             }
+            //?} else {
+            /*ResourceLocation res = switch (id) {
+                case "create" -> new ResourceLocation("create", "wrench");
+                case "minecraft" -> new ResourceLocation("minecraft", "grass_block");
+                case "creatediagram" -> new ResourceLocation("creatediagram", "diagram");
+                default -> null;
+            };
+            if (res != null) return new ItemStack(BuiltInRegistries.ITEM.get(res));
+
+            for (CreativeModeTab tab : net.minecraftforge.common.CreativeModeTabRegistry.getSortedCreativeModeTabs()) {
+                ResourceLocation tabId = net.minecraftforge.common.CreativeModeTabRegistry.getName(tab);
+                if (tabId != null && tabId.getNamespace().equals(id)) return tab.getIconItem();
+            }
+            *///?}
             List<EmiStack> items = modRegistry.get(id);
             if (items != null && !items.isEmpty()) return items.get(new Random().nextInt(items.size())).getItemStack();
             return new ItemStack(Items.CHEST);

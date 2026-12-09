@@ -163,7 +163,12 @@ public class EdgeView {
 
         RenderSystem.enableBlend(); RenderSystem.defaultBlendFunc(); RenderSystem.setShader(GameRenderer::getPositionColorShader);
         Tesselator tesselator = Tesselator.getInstance();
+        //? if >=1.21 {
         BufferBuilder bufferbuilder = tesselator.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
+        //?} else {
+        /*BufferBuilder bufferbuilder = tesselator.getBuilder();
+        bufferbuilder.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
+        *///?}
         Matrix4f matrix = gui.pose().last().pose();
         float thickness = 1.5f;
 
@@ -177,14 +182,26 @@ public class EdgeView {
             float len = (float) Math.sqrt(dx * dx + dy * dy);
             if (len > 0) {
                 float nx = (dy / len) * thickness, ny = (-dx / len) * thickness;
+                //? if >=1.21 {
                 bufferbuilder.addVertex(matrix, lastX + nx, lastY + ny, 0.0F).setColor(r, g, b, a);
                 bufferbuilder.addVertex(matrix, lastX - nx, lastY - ny, 0.0F).setColor(r, g, b, a);
                 bufferbuilder.addVertex(matrix, px - nx, py - ny, 0.0F).setColor(r, g, b, a);
                 bufferbuilder.addVertex(matrix, px + nx, py + ny, 0.0F).setColor(r, g, b, a);
+                //?} else {
+                /*bufferbuilder.vertex(matrix, lastX + nx, lastY + ny, 0.0F).color(r, g, b, a).endVertex();
+                bufferbuilder.vertex(matrix, lastX - nx, lastY - ny, 0.0F).color(r, g, b, a).endVertex();
+                bufferbuilder.vertex(matrix, px - nx, py - ny, 0.0F).color(r, g, b, a).endVertex();
+                bufferbuilder.vertex(matrix, px + nx, py + ny, 0.0F).color(r, g, b, a).endVertex();
+                *///?}
             }
             lastX = px; lastY = py;
         }
-        BufferUploader.drawWithShader(bufferbuilder.buildOrThrow()); RenderSystem.disableBlend();
+        //? if >=1.21 {
+        BufferUploader.drawWithShader(bufferbuilder.buildOrThrow());
+        //?} else {
+        /*BufferUploader.drawWithShader(bufferbuilder.end());
+        *///?}
+        RenderSystem.disableBlend();
     }
 
     private int[] getBezierMidPoint(int x1, int y1, int x2, int y2) {

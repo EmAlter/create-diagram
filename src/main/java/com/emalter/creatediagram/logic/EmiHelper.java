@@ -130,9 +130,11 @@ public class EmiHelper {
             Object backing = recipe.getBackingRecipe();
             if (backing != null) {
                 Object recipeVal = backing;
+                //? if >=1.21 {
                 if (backing instanceof net.minecraft.world.item.crafting.RecipeHolder<?> holder) {
                     recipeVal = holder.value();
                 }
+                //?}
 
                 for (java.lang.reflect.Method m : recipeVal.getClass().getMethods()) {
                     if (m.getParameterCount() == 0 && m.getReturnType().isEnum()) {

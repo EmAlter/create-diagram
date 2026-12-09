@@ -166,7 +166,12 @@ public class CanvasView {
 
         RenderSystem.enableBlend(); RenderSystem.defaultBlendFunc(); RenderSystem.setShader(GameRenderer::getPositionColorShader);
         Tesselator tesselator = Tesselator.getInstance();
+        //? if >=1.21 {
         BufferBuilder bufferbuilder = tesselator.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
+        //?} else {
+        /*BufferBuilder bufferbuilder = tesselator.getBuilder();
+        bufferbuilder.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
+        *///?}
         Matrix4f matrix = guiGraphics.pose().last().pose();
         float thickness = 1.0f;
 
@@ -176,13 +181,25 @@ public class CanvasView {
             float len = (float) Math.sqrt(dx * dx + dy * dy);
             if (len > 0) {
                 float nx = (dy / len) * thickness, ny = (-dx / len) * thickness;
+                //? if >=1.21 {
                 bufferbuilder.addVertex(matrix, p1[0] + nx, p1[1] + ny, 0.0F).setColor(r, g, b, a);
                 bufferbuilder.addVertex(matrix, p1[0] - nx, p1[1] - ny, 0.0F).setColor(r, g, b, a);
                 bufferbuilder.addVertex(matrix, p2[0] - nx, p2[1] - ny, 0.0F).setColor(r, g, b, a);
                 bufferbuilder.addVertex(matrix, p2[0] + nx, p2[1] + ny, 0.0F).setColor(r, g, b, a);
+                //?} else {
+                /*bufferbuilder.vertex(matrix, p1[0] + nx, p1[1] + ny, 0.0F).color(r, g, b, a).endVertex();
+                bufferbuilder.vertex(matrix, p1[0] - nx, p1[1] - ny, 0.0F).color(r, g, b, a).endVertex();
+                bufferbuilder.vertex(matrix, p2[0] - nx, p2[1] - ny, 0.0F).color(r, g, b, a).endVertex();
+                bufferbuilder.vertex(matrix, p2[0] + nx, p2[1] + ny, 0.0F).color(r, g, b, a).endVertex();
+                *///?}
             }
         }
-        BufferUploader.drawWithShader(bufferbuilder.buildOrThrow()); RenderSystem.disableBlend();
+        //? if >=1.21 {
+        BufferUploader.drawWithShader(bufferbuilder.buildOrThrow());
+        //?} else {
+        /*BufferUploader.drawWithShader(bufferbuilder.end());
+        *///?}
+        RenderSystem.disableBlend();
     }
 
     private void drawFastLine(GuiGraphics gui, int x1, int y1, int x2, int y2, int color) {
@@ -191,7 +208,12 @@ public class CanvasView {
 
         RenderSystem.enableBlend(); RenderSystem.defaultBlendFunc(); RenderSystem.setShader(GameRenderer::getPositionColorShader);
         Tesselator tesselator = Tesselator.getInstance();
+        //? if >=1.21 {
         BufferBuilder bufferbuilder = tesselator.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
+        //?} else {
+        /*BufferBuilder bufferbuilder = tesselator.getBuilder();
+        bufferbuilder.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
+        *///?}
         Matrix4f matrix = gui.pose().last().pose();
         float thickness = 1.0f;
         float dx = x2 - x1, dy = y2 - y1;
@@ -199,11 +221,23 @@ public class CanvasView {
 
         if (len > 0) {
             float nx = (dy / len) * thickness, ny = (-dx / len) * thickness;
+            //? if >=1.21 {
             bufferbuilder.addVertex(matrix, x1 + nx, y1 + ny, 0.0F).setColor(r, g, b, a);
             bufferbuilder.addVertex(matrix, x1 - nx, y1 - ny, 0.0F).setColor(r, g, b, a);
             bufferbuilder.addVertex(matrix, x2 - nx, y2 - ny, 0.0F).setColor(r, g, b, a);
             bufferbuilder.addVertex(matrix, x2 + nx, y2 + ny, 0.0F).setColor(r, g, b, a);
+            //?} else {
+            /*bufferbuilder.vertex(matrix, x1 + nx, y1 + ny, 0.0F).color(r, g, b, a).endVertex();
+            bufferbuilder.vertex(matrix, x1 - nx, y1 - ny, 0.0F).color(r, g, b, a).endVertex();
+            bufferbuilder.vertex(matrix, x2 - nx, y2 - ny, 0.0F).color(r, g, b, a).endVertex();
+            bufferbuilder.vertex(matrix, x2 + nx, y2 + ny, 0.0F).color(r, g, b, a).endVertex();
+            *///?}
         }
-        BufferUploader.drawWithShader(bufferbuilder.buildOrThrow()); RenderSystem.disableBlend();
+        //? if >=1.21 {
+        BufferUploader.drawWithShader(bufferbuilder.buildOrThrow());
+        //?} else {
+        /*BufferUploader.drawWithShader(bufferbuilder.end());
+        *///?}
+        RenderSystem.disableBlend();
     }
 }

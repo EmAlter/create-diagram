@@ -58,9 +58,15 @@ public class TooltipManager {
     public static List<Component> getCategoryTooltip(String categoryName, String namespace) {
         List<Component> tooltip = new ArrayList<>();
         
+        //? if >=1.21 {
         String modName = net.neoforged.fml.ModList.get().getModContainerById(namespace)
                 .map(container -> container.getModInfo().getDisplayName())
                 .orElse(namespace.substring(0, 1).toUpperCase() + namespace.substring(1));
+        //?} else {
+        /*String modName = net.minecraftforge.fml.ModList.get().getModContainerById(namespace)
+                .map(container -> container.getModInfo().getDisplayName())
+                .orElse(namespace.substring(0, 1).toUpperCase() + namespace.substring(1));
+        *///?}
 
         tooltip.add(Component.literal(modName).withStyle(ChatFormatting.YELLOW, ChatFormatting.BOLD));
         tooltip.add(Component.literal("Click to filter").withStyle(ChatFormatting.GRAY, ChatFormatting.ITALIC));

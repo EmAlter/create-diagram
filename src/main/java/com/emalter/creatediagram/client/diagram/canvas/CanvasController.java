@@ -357,7 +357,7 @@ public class CanvasController {
         }
 
         if (model.currentTool == Tool.PEN && model.currentStrokePoints != null) {
-            int[] lastP = model.currentStrokePoints.getLast();
+            int[] lastP = model.currentStrokePoints.get(model.currentStrokePoints.size() - 1);
             if (Math.hypot(worldX - lastP[0], worldY - lastP[1]) > 3.0) model.currentStrokePoints.add(new int[]{(int) worldX, (int) worldY});
             return true;
         }

@@ -2,59 +2,53 @@ plugins {
     id 'java-library'
     id 'maven-publish'
     id 'idea'
-    id 'net.neoforged.moddev' version '2.0.141'
+    id 'net.neoforged.moddev' version '2.0.141' apply false
+    id 'net.neoforged.moddev.legacyforge' version '2.0.141' apply false
 }
 
-version = mod_version
+boolean isModern = stonecutter.eval(stonecutter.current.version, '>=1.21')
+apply plugin: isModern ? 'net.neoforged.moddev' : 'net.neoforged.moddev.legacyforge'
+
+version = "${mod_version}+${minecraft_version}"
 group = mod_group_id
 
 repositories {
     mavenLocal()
     mavenCentral()
-    maven { url = "https://maven.createmod.net" }        // Create, Ponder, Flywheel
-    maven { url = "https://maven.ithundxr.dev/snapshots" } // Registrate
+    maven { url = "https://maven.createmod.net" }             // Create, Ponder, Flywheel
+    maven { url = "https://maven.ithundxr.dev/snapshots" }    // Registrate
     maven {
         name = "TerraformersMC"
         url = "https://maven.terraformersmc.com/"
     } // EMI
     maven {
-        // location of the maven that hosts JEI files since January 2023
         name = "Jared's maven"
         url = "https://maven.blamejared.com/"
-    }
+    } // JEI
     maven {
-        // location of a maven mirror for JEI files, as a fallback
         name = "ModMaven"
         url = "https://modmaven.dev"
-    } // JEI
+    } // JEI fallback
 }
 
 base {
     archivesName = mod_id
 }
 
-java.toolchain.languageVersion = JavaLanguageVersion.of(21)
+java.toolchain.languageVersion = JavaLanguageVersion.of(isModern ? 21 : 17)
 
-neoForge {
-    // Specify the version of NeoForge to use.
-    version = project.neo_version
-
-    parchment {
+def configureRunsAndMods = { ext ->
+    ext.parchment {
         mappingsVersion = project.parchment_mappings_version
         minecraftVersion = project.parchment_minecraft_version
     }
 
-    // This line is optional. Access Transformers are automatically detected
-    // accessTransformers.add('src/main/resources/META-INF/accesstransformer.cfg')
+    // accessTransformers.add(rootProject.file('src/main/resources/META-INF/accesstransformer.cfg'))
 
-    // Default run configurations.
-    // These can be tweaked, removed, or duplicated as needed.
-    runs {
+    ext.runs {
         client {
             client()
-
             systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
-            
             programArguments.addAll '--quickPlaySingleplayer', 'Test World'
         }
 
@@ -64,9 +58,6 @@ neoForge {
             systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
         }
 
-        // This run config launches GameTestServer and runs all registered gametests, then exits.
-        // By default, the server will crash when no gametests are provided.
-        // The gametest system is also enabled by default for other run configs under the /test command.
         gameTestServer {
             type = "gameTestServer"
             systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
@@ -74,86 +65,96 @@ neoForge {
 
         data {
             data()
-
-            // example of overriding the workingDirectory set in configureEach above, uncomment if you want to use it
-            // gameDirectory = project.file('run-data')
-
-            // Specify the modid for data generation, where to output the resulting resource, and where to look for existing resources.
-            programArguments.addAll '--mod', project.mod_id, '--all', '--output', file('src/generated/resources/').getAbsolutePath(), '--existing', file('src/main/resources/').getAbsolutePath()
+            programArguments.addAll '--mod', project.mod_id, '--all',
+                    '--output', file('src/generated/resources/').getAbsolutePath(),
+                    '--existing', rootProject.file('src/main/resources/').getAbsolutePath()
         }
 
-        // applies to all the run configs above
         configureEach {
-            // Recommended logging data for a userdev environment
-            // The markers can be added/remove as needed separated by commas.
-            // "SCAN": For mods scan.
-            // "REGISTRIES": For firing of registry events.
-            // "REGISTRYDUMP": For getting the contents of all registries.
             systemProperty 'forge.logging.markers', 'REGISTRIES'
-
-            // Recommended logging level for the console
-            // You can set various levels here.
-            // Please read: https://stackoverflow.com/questions/2031163/when-to-use-the-different-log-levels
             logLevel = org.slf4j.event.Level.DEBUG
         }
     }
 
-    mods {
-        // define mod <-> source bindings
-        // these are used to tell the game which sources are for which mod
-        // mostly optional in a single mod project
-        // but multi mod projects should define one per mod
+    ext.mods {
         "${mod_id}" {
             sourceSet(sourceSets.main)
         }
     }
 }
 
-// Include resources generated by data generators.
-sourceSets.main.resources { srcDir 'src/generated/resources' }
-
-
-dependencies {
-    implementation("com.simibubi.create:create-${minecraft_version}:${create_version}:slim") {
-        transitive = false
+if (isModern) {
+    neoForge {
+        version = project.neo_version
+        configureRunsAndMods(delegate)
     }
-    implementation("net.createmod.ponder:ponder-neoforge:${ponder_version}+mc${minecraft_version}")
-    compileOnly("dev.engine-room.flywheel:flywheel-neoforge-api-${minecraft_version}:${flywheel_version}")
-    runtimeOnly("dev.engine-room.flywheel:flywheel-neoforge-${minecraft_version}:${flywheel_version}")
-    implementation("com.tterrag.registrate:Registrate:${registrate_version}")
-    compileOnly "dev.emi:emi-neoforge:${emi_version}:api"
-    runtimeOnly "dev.emi:emi-neoforge:${emi_version}"
-    compileOnly("mezz.jei:jei-${minecraft_version}-neoforge-api:${jei_version}")
-    runtimeOnly("mezz.jei:jei-${minecraft_version}-neoforge:${jei_version}")
+} else {
+    legacyForge {
+        version = "${project.minecraft_version}-${project.neo_version}"
+        configureRunsAndMods(delegate)
+    }
 }
 
-// This block of code expands all declared replace properties in the specified resource targets.
-// A missing property will result in an error. Properties are expanded using ${} Groovy notation.
+// Include resources generated by data generators (separati per versione dentro versions/<ver>/src/generated/resources)
+sourceSets.main.resources { srcDir 'src/generated/resources' }
+
+String loaderSuffix = isModern ? 'neoforge' : 'forge'
+String modImpl = isModern ? 'implementation' : 'modImplementation'
+String modCompile = isModern ? 'compileOnly' : 'modCompileOnly'
+String modRuntime = isModern ? 'runtimeOnly' : 'modRuntimeOnly'
+
+dependencies {
+    "${modImpl}"("com.simibubi.create:create-${minecraft_version}:${create_version}:slim") {
+        transitive = false
+    }
+
+    if (isModern) {
+        implementation("net.createmod.ponder:ponder-neoforge:${ponder_version}+mc${minecraft_version}")
+    } else {
+        modImplementation("net.createmod.ponder:Ponder-Forge-${minecraft_version}:${ponder_version}")
+        compileOnly(annotationProcessor("io.github.llamalad7:mixinextras-common:0.4.1"))
+        implementation("io.github.llamalad7:mixinextras-forge:0.4.1")
+    }
+
+    "${modCompile}"("dev.engine-room.flywheel:flywheel-${loaderSuffix}-api-${minecraft_version}:${flywheel_version}")
+    "${modRuntime}"("dev.engine-room.flywheel:flywheel-${loaderSuffix}-${minecraft_version}:${flywheel_version}")
+    "${modImpl}"("com.tterrag.registrate:Registrate:${registrate_version}")
+
+    "${modCompile}"("dev.emi:emi-${loaderSuffix}:${emi_version}:api")
+    "${modRuntime}"("dev.emi:emi-${loaderSuffix}:${emi_version}")
+
+    "${modCompile}"("mezz.jei:jei-${minecraft_version}-${loaderSuffix}-api:${jei_version}")
+    "${modRuntime}"("mezz.jei:jei-${minecraft_version}-${loaderSuffix}:${jei_version}")
+}
+
 var generateModMetadata = tasks.register("generateModMetadata", ProcessResources) {
-    var replaceProperties = [minecraft_version      : minecraft_version,
-                             minecraft_version_range: minecraft_version_range,
-                             neo_version            : neo_version,
-                             neo_version_range      : neo_version_range,
-                             loader_version_range   : loader_version_range,
-                             mod_id                 : mod_id,
-                             mod_name               : mod_name,
-                             mod_license            : mod_license,
-                             mod_version            : mod_version,
-                             mod_authors            : mod_authors,
-                             mod_description        : mod_description]
+    var replaceProperties = [
+            minecraft_version      : minecraft_version,
+            minecraft_version_range: minecraft_version_range,
+            neo_version            : neo_version,
+            neo_version_range      : neo_version_range,
+            loader_version_range   : loader_version_range,
+            mod_id                 : mod_id,
+            mod_name               : mod_name,
+            mod_license            : mod_license,
+            mod_version            : mod_version,
+            mod_authors            : mod_authors,
+            mod_description        : mod_description
+    ]
     inputs.properties replaceProperties
     expand replaceProperties
     from "src/main/templates"
     into "build/generated/sources/modMetadata"
 }
 
-// Include the output of "generateModMetadata" as an input directory for the build
-// this works with both building through Gradle and the IDE.
 sourceSets.main.resources.srcDir generateModMetadata
-// To avoid having to run "generateModMetadata" manually, make it run on every project reload
-neoForge.ideSyncTask generateModMetadata
 
-// Example configuration to allow publishing using the maven-publish plugin
+if (isModern) {
+    neoForge.ideSyncTask generateModMetadata
+} else {
+    legacyForge.ideSyncTask generateModMetadata
+}
+
 publishing {
     publications {
         register('mavenJava', MavenPublication) {
@@ -161,14 +162,22 @@ publishing {
         }
     }
     repositories {
-        maven {url "file://${project.projectDir}/repo"}
+        maven { url "file://${rootProject.projectDir}/repo" }
     }
 }
 
-// IDEA no longer automatically downloads sources/javadoc jars for dependencies, so we need to explicitly enable the behavior.
 idea {
     module {
         downloadSources = true
         downloadJavadoc = true
     }
+}
+
+if (rootProject.tasks.findByName("chiseledBuild") == null) {
+    rootProject.stonecutter.registerChiseled(
+            rootProject.tasks.register("chiseledBuild", rootProject.stonecutter.chiseled) {
+                group = "project"
+                ofTask("build")
+            }
+    )
 }

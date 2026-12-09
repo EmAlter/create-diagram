@@ -34,7 +34,7 @@ public class Diagram extends Item {
     }
 
     public static boolean canEdit(ItemStack stack, Player player) {
-        DiagramOwner owner = stack.get(ModDataComponents.DIAGRAM_OWNER.get());
+        DiagramOwner owner = ModDataComponents.getOwner(stack);
         return owner == null || owner.uuid().equals(player.getUUID());
     }
     
@@ -47,7 +47,7 @@ public class Diagram extends Item {
     }
 
     public static boolean isBookFull(ItemStack stack) {
-        DiagramBookData book = stack.get(ModDataComponents.DIAGRAM_BOOK.get());
+        DiagramBookData book = ModDataComponents.getBook(stack);
         return book != null && book.pages() != null && book.pages().size() >= DiagramBookData.MAX_PAGES;
     }
 
@@ -97,22 +97,22 @@ public class Diagram extends Item {
     @Override
     public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
         ItemStack stack = player.getItemInHand(hand);
-        DiagramOwner owner = stack.get(ModDataComponents.DIAGRAM_OWNER.get());
+        DiagramOwner owner = ModDataComponents.getOwner(stack);
         boolean readOnly;
 
         if (owner == null) {
             readOnly = false;
             if (!level.isClientSide()) {
-                stack.set(
-                        ModDataComponents.DIAGRAM_OWNER.get(),
+                ModDataComponents.setOwner(
+                        stack,
                         new DiagramOwner(player.getUUID(), player.getGameProfile().getName())
                 );
             }
         } else if (owner.uuid().equals(player.getUUID())) {
             readOnly = false;
             if (!level.isClientSide() && !owner.name().equals(player.getGameProfile().getName())) {
-                stack.set(
-                        ModDataComponents.DIAGRAM_OWNER.get(),
+                ModDataComponents.setOwner(
+                        stack,
                         new DiagramOwner(player.getUUID(), player.getGameProfile().getName())
                 );
             }
@@ -127,8 +127,13 @@ public class Diagram extends Item {
         return InteractionResultHolder.sidedSuccess(stack, level.isClientSide());
     }
 
+    //? if >=1.21 {
     @Override
     public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltipComponents, TooltipFlag tooltipFlag) {
+    //?} else {
+    /*@Override
+    public void appendHoverText(ItemStack stack, Level level, List<Component> tooltipComponents, TooltipFlag tooltipFlag) {
+    *///?}
         if (this.wireless) {
             tooltipComponents.add(
                     Component.translatable("tooltip.creatediagram.diagram.wireless.details")
@@ -136,7 +141,7 @@ public class Diagram extends Item {
             );
         }
 
-        DiagramOwner owner = stack.get(ModDataComponents.DIAGRAM_OWNER.get());
+        DiagramOwner owner = ModDataComponents.getOwner(stack);
         if (owner != null) {
             tooltipComponents.add(
                     Component.translatable("tooltip.creatediagram.diagram.owner", owner.name())
@@ -149,13 +154,13 @@ public class Diagram extends Item {
             );
         }
 
-        DiagramBookData book = stack.get(ModDataComponents.DIAGRAM_BOOK.get());
+        DiagramBookData book = ModDataComponents.getBook(stack);
         if (book != null && book.pages() != null) {
             tooltipComponents.add(
                     Component.translatable("tooltip.creatediagram.diagram.pages", book.pages().size())
                             .withStyle(ChatFormatting.DARK_GRAY)
             );
-        } else if (stack.has(ModDataComponents.DIAGRAM_DATA.get())) {
+        } else if (ModDataComponents.hasData(stack)) {
             tooltipComponents.add(
                     Component.translatable("tooltip.creatediagram.diagram.pages", 1)
                             .withStyle(ChatFormatting.DARK_GRAY)

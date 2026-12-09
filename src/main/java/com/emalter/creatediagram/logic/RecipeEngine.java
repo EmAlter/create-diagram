@@ -57,9 +57,11 @@ public class RecipeEngine {
                 Object backing = selectedRecipe.getBackingRecipe();
                 if (backing != null) {
                     Object recipeVal = backing;
+                    //? if >=1.21 {
                     if (backing instanceof net.minecraft.world.item.crafting.RecipeHolder<?> holder) {
                         recipeVal = holder.value();
                     }
+                    //?}
 
                     java.lang.reflect.Method getRollableResults = null;
                     for (java.lang.reflect.Method m : recipeVal.getClass().getMethods()) {
@@ -187,7 +189,7 @@ public class RecipeEngine {
                 if (hasOutput(recipe, targetId)) return recipe;
             }
         }
-        return recipes.getFirst();
+        return recipes.get(0);
     }
 
     private boolean haveSameInputs(EmiRecipe first, EmiRecipe second) {
@@ -361,7 +363,7 @@ public class RecipeEngine {
 
         validRecipes.sort((r1, r2) -> Integer.compare(calculateRecipeScore(r2.getInputs()), calculateRecipeScore(r1.getInputs())));
 
-        EmiRecipe selectedRecipe = validRecipes.getFirst();
+        EmiRecipe selectedRecipe = validRecipes.get(0);
         String targetId = getTargetFromProperty(property);
 
         if (targetId != null) {

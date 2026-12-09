@@ -5,9 +5,11 @@ import com.mojang.serialization.Codec;
 import com.mojang.serialization.DataResult;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.minecraft.core.UUIDUtil;
+//? if >=1.21 {
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
+//?}
 
 import java.util.List;
 import java.util.Optional;
@@ -83,6 +85,8 @@ public record DiagramData(
             )
     ));
 
+    //? if >=1.21 {
     public static final StreamCodec<RegistryFriendlyByteBuf, DiagramData> STREAM_CODEC =
             ByteBufCodecs.fromCodecWithRegistries(CODEC);
+    //?}
 }

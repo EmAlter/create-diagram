@@ -10,7 +10,11 @@ import net.minecraft.client.renderer.item.ItemProperties;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.ItemStack;
+//? if >=1.21 {
 import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
+//?} else {
+/*import net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent;
+*///?}
 
 import java.util.List;
 import java.util.Optional;
@@ -37,7 +41,11 @@ public class ClientBridge {
         event.enqueueWork(() -> {
             ItemProperties.register(
                     ModItems.DIAGRAM.get(),
+                    //? if >=1.21 {
                     ResourceLocation.parse("creatediagram:wireless"),
+                    //?} else {
+                    /*new ResourceLocation("creatediagram", "wireless"),
+                    *///?}
                     (stack, level, entity, seed) -> Diagram.hasWifi(stack) ? 1.0F : 0.0F
             );
         });

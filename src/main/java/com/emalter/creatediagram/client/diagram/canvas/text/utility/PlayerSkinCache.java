@@ -26,7 +26,11 @@ public class PlayerSkinCache {
         // le iniezioni di Modrinth o mod per skin offline.
         LocalPlayer localPlayer = Minecraft.getInstance().player;
         if (localPlayer != null && localPlayer.getName().getString().equalsIgnoreCase(playerName)) {
+            //? if >=1.21 {
             ResourceLocation localSkin = localPlayer.getSkin().texture();
+            //?} else {
+            /*ResourceLocation localSkin = localPlayer.getSkinTextureLocation();
+            *///?}
             CACHE.put(playerName, localSkin);
             return localSkin;
         }
@@ -36,7 +40,11 @@ public class PlayerSkinCache {
         if (conn != null) {
             for (PlayerInfo info : conn.getOnlinePlayers()) {
                 if (info.getProfile().getName().equalsIgnoreCase(playerName)) {
+                    //? if >=1.21 {
                     ResourceLocation lanSkin = info.getSkin().texture();
+                    //?} else {
+                    /*ResourceLocation lanSkin = info.getSkinLocation();
+                    *///?}
                     CACHE.put(playerName, lanSkin);
                     return lanSkin;
                 }
@@ -44,7 +52,11 @@ public class PlayerSkinCache {
         }
 
         // 3. Calcola il Fallback (Steve o Alex)
+        //? if >=1.21 {
         ResourceLocation defaultSkin = net.minecraft.client.resources.DefaultPlayerSkin.get(UUID.nameUUIDFromBytes(playerName.getBytes())).texture();
+        //?} else {
+        /*ResourceLocation defaultSkin = net.minecraft.client.resources.DefaultPlayerSkin.getDefaultSkin(UUID.nameUUIDFromBytes(playerName.getBytes()));
+        *///?}
 
         // 4. Blocco antispam API
         if (PENDING_LOOKUPS.contains(playerName)) {
@@ -66,6 +78,7 @@ public class PlayerSkinCache {
                 );
                 UUID uuid = UUID.fromString(formattedUuid);
 
+                //? if >=1.21 {
                 com.mojang.authlib.yggdrasil.ProfileResult result =
                         Minecraft.getInstance().getMinecraftSessionService().fetchProfile(uuid, true);
 
@@ -88,6 +101,29 @@ public class PlayerSkinCache {
                     CACHE.put(playerName, defaultSkin);
                     PENDING_LOOKUPS.remove(playerName);
                 }
+                //?} else {
+                /*GameProfile filledProfile = Minecraft.getInstance()
+                        .getMinecraftSessionService()
+                        .fillProfileProperties(new GameProfile(uuid, playerName), true);
+
+                if (filledProfile != null && filledProfile.getProperties().containsKey("textures")) {
+                    Minecraft.getInstance().execute(() -> {
+                        try {
+                            ResourceLocation fetchedSkin = Minecraft.getInstance()
+                                    .getSkinManager()
+                                    .getInsecureSkinLocation(filledProfile);
+                            CACHE.put(playerName, fetchedSkin);
+                        } catch (Exception ex) {
+                            CACHE.put(playerName, defaultSkin);
+                        } finally {
+                            PENDING_LOOKUPS.remove(playerName);
+                        }
+                    });
+                } else {
+                    CACHE.put(playerName, defaultSkin);
+                    PENDING_LOOKUPS.remove(playerName);
+                }
+                *///?}
             } catch (Exception e) {
                 CACHE.put(playerName, defaultSkin);
                 PENDING_LOOKUPS.remove(playerName);

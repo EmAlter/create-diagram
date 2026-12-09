@@ -38,7 +38,11 @@ public class NodeView {
         guiGraphics.fill(node.x(), node.y(), node.x() + w, node.y() + h, bgColor);
         guiGraphics.renderOutline(node.x(), node.y(), w, h, 0xFF888888);
 
+        //? if >=1.21 {
         ResourceLocation resId = ResourceLocation.parse(node.itemType());
+        //?} else {
+        /*ResourceLocation resId = new ResourceLocation(node.itemType());
+        *///?}
         String path = resId.getPath();
 
         boolean hasCatalyst = !getCatalysts(node.itemType()).isEmpty();

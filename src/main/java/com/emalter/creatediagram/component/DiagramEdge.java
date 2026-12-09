@@ -3,9 +3,11 @@ package com.emalter.creatediagram.component;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.minecraft.core.UUIDUtil;
+//? if >=1.21 {
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
+//?}
 
 import java.util.UUID;
 
@@ -20,6 +22,7 @@ public record DiagramEdge(UUID fromNode, String outputItem, UUID toNode, int amo
             ).apply(instance, DiagramEdge::new)
     );
 
+    //? if >=1.21 {
     public static final StreamCodec<RegistryFriendlyByteBuf, DiagramEdge> STREAM_CODEC = StreamCodec.composite(
             UUIDUtil.STREAM_CODEC, DiagramEdge::fromNode,
             ByteBufCodecs.STRING_UTF8, DiagramEdge::outputItem,
@@ -27,4 +30,5 @@ public record DiagramEdge(UUID fromNode, String outputItem, UUID toNode, int amo
             ByteBufCodecs.INT, DiagramEdge::amount,
             (fromNode, outputItem, toNode, amount) -> new DiagramEdge(fromNode, outputItem, toNode, amount)
     );
+    //?}
 }

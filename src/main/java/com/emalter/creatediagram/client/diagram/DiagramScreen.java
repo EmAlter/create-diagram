@@ -52,9 +52,9 @@ public class DiagramScreen extends Screen implements DiagramMediator {
             this.pageNav = new PageNavController(this);
             this.palette.init();
 
-            DiagramBookData bookData = blueprintStack.get(ModDataComponents.DIAGRAM_BOOK.get());
+            DiagramBookData bookData = ModDataComponents.getBook(blueprintStack);
             if (bookData == null) {
-                DiagramData legacy = blueprintStack.get(ModDataComponents.DIAGRAM_DATA.get());
+                DiagramData legacy = ModDataComponents.getData(blueprintStack);
                 bookData = (legacy != null) ? new DiagramBookData(List.of(legacy), 0) : DiagramBookData.singleEmpty();
             }
 
@@ -66,8 +66,13 @@ public class DiagramScreen extends Screen implements DiagramMediator {
         }
     }
 
+    //? if >=1.21 {
     @Override
     public void renderBackground(GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTick) {}
+    //?} else {
+    /*@Override
+    public void renderBackground(GuiGraphics guiGraphics) {}
+    *///?}
 
     @Override
     public void render(GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTick) {
@@ -101,7 +106,7 @@ public class DiagramScreen extends Screen implements DiagramMediator {
                 );
                 currentY += lineStep;
 
-                DiagramOwner owner = this.blueprintStack.get(ModDataComponents.DIAGRAM_OWNER.get());
+                DiagramOwner owner = ModDataComponents.getOwner(this.blueprintStack);
                 if (owner != null) {
                     Component ownerText = Component.translatable("gui.creatediagram.owner", owner.name());
                     int ownerWidth = this.font.width(ownerText);
@@ -244,8 +249,13 @@ public class DiagramScreen extends Screen implements DiagramMediator {
         return super.mouseReleased(mouseX, mouseY, button);
     }
 
+    //? if >=1.21 {
     @Override
     public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
+    //?} else {
+    /*@Override
+    public boolean mouseScrolled(double mouseX, double mouseY, double scrollY) {
+    *///?}
         if (!this.readOnly && palette.getIsOpen() && mouseX < palette.getWidth()) {
             return this.palette.mouseScrolled(mouseX, mouseY, scrollY);
         } else {

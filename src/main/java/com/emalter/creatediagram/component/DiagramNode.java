@@ -3,8 +3,10 @@ package com.emalter.creatediagram.component;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.minecraft.core.UUIDUtil;
+//? if >=1.21 {
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
+//?}
 
 import java.util.UUID;
 
@@ -67,6 +69,7 @@ public record DiagramNode(UUID id, String itemType, int x, int y, String propert
             })
     );
 
+    //? if >=1.21 {
     // Manual network serialization to avoid composite() parameter limit
     public static final StreamCodec<RegistryFriendlyByteBuf, DiagramNode> STREAM_CODEC = StreamCodec.of(
             (buf, node) -> {
@@ -94,4 +97,5 @@ public record DiagramNode(UUID id, String itemType, int x, int y, String propert
                 );
             }
     );
+    //?}
 }
